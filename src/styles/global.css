@@ -1,0 +1,67 @@
+/* Circutroph — industrial / bio-industrial visual direction (Stage 0 sketch). */
+
+:root {
+  --bg: #101312;
+  --panel: #1a1f1d;
+  --ink: #d7dedb;
+  --dim: #7d8a85;
+  --accent: #8fd14f;
+  --line: #2b332f;
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.station {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rem;
+  padding: 4rem 2rem;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
+.station-title {
+  margin: 0;
+  font-size: 2.5rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.station-subtitle {
+  margin: 0.5rem 0 0;
+  color: var(--dim);
+}
+
+.station-console {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.console-line {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.console-prompt {
+  color: var(--accent);
+  margin-right: 0.5rem;
+}
+
+.console-line--dim {
+  color: var(--dim);
+}
