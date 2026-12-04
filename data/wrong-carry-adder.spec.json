@@ -1,0 +1,59 @@
+{
+  "format": "circutroph-spec",
+  "version": 1,
+  "spec": {
+    "id": "wrong-carry-adder-spec",
+    "targetCircuitId": "wrong-carry-adder",
+    "description": "Half-adder intent. Sum is exclusive OR and carry is AND.",
+    "inputs": [
+      "a",
+      "b"
+    ],
+    "outputs": [
+      "sum",
+      "carry"
+    ],
+    "truthTable": [
+      {
+        "inputs": {
+          "a": false,
+          "b": false
+        },
+        "outputs": {
+          "sum": false,
+          "carry": false
+        }
+      },
+      {
+        "inputs": {
+          "a": false,
+          "b": true
+        },
+        "outputs": {
+          "sum": true,
+          "carry": false
+        }
+      },
+      {
+        "inputs": {
+          "a": true,
+          "b": false
+        },
+        "outputs": {
+          "sum": true,
+          "carry": false
+        }
+      },
+      {
+        "inputs": {
+          "a": true,
+          "b": true
+        },
+        "outputs": {
+          "sum": false,
+          "carry": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "format": "circutroph-spec",
+  "version": 1,
+  "spec": {
+    "id": "mux2-spec",
+    "targetCircuitId": "mux2",
+    "description": "A 2:1 mux selects d0 for false and d1 for true.",
+    "inputs": [
+      "sel",
+      "d0",
+      "d1"
+    ],
+    "outputs": [
+      "out"
+    ],
+    "truthTable": [
+      {
+        "inputs": {
+          "sel": false,
+          "d0": false,
+          "d1": false
+        },
+        "outputs": {
+          "out": false
+        }
+      },
+      {
+        "inputs": {
+          "sel": false,
+          "d0": false,
+          "d1": true
+        },
+        "outputs": {
+          "out": false
+        }
+      },
+      {
+        "inputs": {
+          "sel": false,
+          "d0": true,
+          "d1": false
+        },
+        "outputs": {
+          "out": true
+        }
+      },
+      {
+        "inputs": {
+          "sel": false,
+          "d0": true,
+          "d1": true
+        },
+        "outputs": {
+          "out": true
+        }
+      },
+      {
+        "inputs": {
+          "sel": true,
+          "d0": false,
+          "d1": false
+        },
+        "outputs": {
+          "out": false
+        }
+      },
+      {
+        "inputs": {
+          "sel": true,
+          "d0": false,
+          "d1": true
+        },
+        "outputs": {
+          "out": true
+        }
+      },
+      {
+        "inputs": {
+          "sel": true,
+          "d0": true,
+          "d1": false
+        },
+        "outputs": {
+          "out": false
+        }
+      },
+      {
+        "inputs": {
+          "sel": true,
+          "d0": true,
+          "d1": true
+        },
+        "outputs": {
+          "out": true
+        }
+      }
+    ]
+  }
+}

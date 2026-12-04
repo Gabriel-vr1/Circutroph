@@ -1,0 +1,110 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "mixed-fragment-source",
+    "name": "XOR subgraph with incorrect output",
+    "description": "XOR feeds a NAND in both ports, inverting the intended result.",
+    "inputs": [
+      {
+        "id": "a"
+      },
+      {
+        "id": "b"
+      }
+    ],
+    "gates": [
+      {
+        "id": "any",
+        "type": "OR"
+      },
+      {
+        "id": "both",
+        "type": "AND"
+      },
+      {
+        "id": "not-both",
+        "type": "NOT"
+      },
+      {
+        "id": "xor-core",
+        "type": "AND"
+      },
+      {
+        "id": "wrong",
+        "type": "NAND"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "out",
+        "source": "wrong"
+      }
+    ],
+    "connections": [
+      {
+        "from": "a",
+        "to": {
+          "gateId": "any",
+          "port": 0
+        }
+      },
+      {
+        "from": "b",
+        "to": {
+          "gateId": "any",
+          "port": 1
+        }
+      },
+      {
+        "from": "a",
+        "to": {
+          "gateId": "both",
+          "port": 0
+        }
+      },
+      {
+        "from": "b",
+        "to": {
+          "gateId": "both",
+          "port": 1
+        }
+      },
+      {
+        "from": "both",
+        "to": {
+          "gateId": "not-both",
+          "port": 0
+        }
+      },
+      {
+        "from": "any",
+        "to": {
+          "gateId": "xor-core",
+          "port": 0
+        }
+      },
+      {
+        "from": "not-both",
+        "to": {
+          "gateId": "xor-core",
+          "port": 1
+        }
+      },
+      {
+        "from": "xor-core",
+        "to": {
+          "gateId": "wrong",
+          "port": 0
+        }
+      },
+      {
+        "from": "xor-core",
+        "to": {
+          "gateId": "wrong",
+          "port": 1
+        }
+      }
+    ]
+  }
+}

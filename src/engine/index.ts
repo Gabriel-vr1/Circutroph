@@ -24,3 +24,25 @@ export {
   SPEC_FORMAT,
   SPEC_VERSION,
 } from './json';
+export {
+  analyzeAgainstSpec,
+  characteriseGates,
+  evidenceFromAnalysis,
+  type AnalysisOutcome,
+  type ContextualRejection,
+  type Counterexample,
+  type FailureAnalysis,
+  type FunctionalVerdict,
+  type GateCharacter,
+  type OutputStatistic,
+  type RecoveryEvidence,
+} from './analysis';
+export { extractFragments, DEFAULT_EXTRACTION_LIMITS, type ExtractionLimits, type ExtractionReport } from './extract';
+export {
+  type BoundaryMapping,
+  type ExtractionMethod,
+  type Fragment,
+  type FragmentProvenance,
+} from './fragment';
+export { computeSignature, areFunctionallyEquivalent, type FunctionalSignature, type InputMapping } from './signature';
+export { FragmentLibrary, LIBRARY_FORMAT, LIBRARY_VERSION } from './library';

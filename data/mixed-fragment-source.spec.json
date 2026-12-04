@@ -1,0 +1,54 @@
+{
+  "format": "circutroph-spec",
+  "version": 1,
+  "spec": {
+    "id": "mixed-fragment-source-spec",
+    "targetCircuitId": "mixed-fragment-source",
+    "description": "The output should implement XOR.",
+    "inputs": [
+      "a",
+      "b"
+    ],
+    "outputs": [
+      "out"
+    ],
+    "truthTable": [
+      {
+        "inputs": {
+          "a": false,
+          "b": false
+        },
+        "outputs": {
+          "out": false
+        }
+      },
+      {
+        "inputs": {
+          "a": false,
+          "b": true
+        },
+        "outputs": {
+          "out": true
+        }
+      },
+      {
+        "inputs": {
+          "a": true,
+          "b": false
+        },
+        "outputs": {
+          "out": true
+        }
+      },
+      {
+        "inputs": {
+          "a": true,
+          "b": true
+        },
+        "outputs": {
+          "out": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "wrong-carry-adder",
+    "name": "Wrong carry half adder",
+    "description": "The sum is correct. Carry uses OR.",
+    "inputs": [
+      {
+        "id": "a"
+      },
+      {
+        "id": "b"
+      }
+    ],
+    "gates": [
+      {
+        "id": "sum-xor",
+        "type": "XOR"
+      },
+      {
+        "id": "carry-or",
+        "type": "OR"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "sum",
+        "source": "sum-xor"
+      },
+      {
+        "id": "carry",
+        "source": "carry-or"
+      }
+    ],
+    "connections": [
+      {
+        "from": "a",
+        "to": {
+          "gateId": "sum-xor",
+          "port": 0
+        }
+      },
+      {
+        "from": "b",
+        "to": {
+          "gateId": "sum-xor",
+          "port": 1
+        }
+      },
+      {
+        "from": "a",
+        "to": {
+          "gateId": "carry-or",
+          "port": 0
+        }
+      },
+      {
+        "from": "b",
+        "to": {
+          "gateId": "carry-or",
+          "port": 1
+        }
+      }
+    ]
+  }
+}
