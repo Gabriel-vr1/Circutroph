@@ -116,6 +116,39 @@ export interface SynthesisStatistics {
   readonly rejectedCandidates: number;
 }
 
+/**
+ * Where search effort went. `effort` (the budget unit) counts every attempted
+ * semantic evaluation of an agenda entry, so duplicate work stays visible;
+ * the fields below split it by what the attempt produced. Invariant:
+ * `effort = novelEffort + alternativeEffort + duplicateEffort + failedEffort`.
+ */
+export interface SearchAccounting {
+  /** Expanded primitive gates consumed (the budgeted quantity). */
+  readonly effort: number;
+  /** Agenda entries evaluated (one per attempted semantic evaluation). */
+  readonly evaluations: number;
+  /** Evaluations that added a new signal to the enumeration pool. */
+  readonly novelExpansions: number;
+  /** Evaluations rejected because an equivalent signal already existed. */
+  readonly duplicateEvaluations: number;
+  /**
+   * Duplicate evaluations kept as joint-output alternatives: they match an
+   * objective output, are not dominated, and can still fit the gate bound
+   * together with the other outputs. They are not added to the enumeration pool.
+   */
+  readonly alternativesRetained: number;
+  /** Evaluations that could not be committed (invalid vector or expansion failure). */
+  readonly failedEvaluations: number;
+  readonly novelEffort: number;
+  readonly alternativeEffort: number;
+  readonly duplicateEffort: number;
+  readonly failedEffort: number;
+  /** Operand combinations examined while building the agenda. */
+  readonly enumerationSteps: number;
+  /** Effort spent when the first verified candidate was found; null if none. */
+  readonly discoveryEffort: number | null;
+}
+
 /** Bounded record of operations actually executed. */
 export interface SynthesisTrace {
   readonly entries: readonly TraceEntry[];
@@ -182,6 +215,8 @@ export interface SynthesisResult {
   readonly candidates: readonly SynthesisCandidate[];
   readonly trace: SynthesisTrace;
   readonly statistics: SynthesisStatistics;
+  /** Search resource accounting; omitted when the objective was invalid and no search ran. */
+  readonly searchAccounting?: SearchAccounting;
   /** Validation issues, present only when `outcome` is `invalid`. */
   readonly issues?: readonly ValidationIssue[];
 }

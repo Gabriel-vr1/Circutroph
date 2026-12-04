@@ -52,6 +52,7 @@ export { FragmentLibrary, LIBRARY_FORMAT, LIBRARY_VERSION } from './library';
 export type {
   FragmentInstance,
   RecoveryRequirement,
+  SearchAccounting,
   SearchTerminationReason,
   SynthesisCandidate,
   SynthesisMode,
@@ -104,7 +105,9 @@ export { ProvenanceAccumulator } from './provenance';
 export { DEFAULT_MAX_TRACE_ENTRIES, MAX_TRACE_ENTRIES_LIMIT, TraceBuilder } from './trace';
 export {
   MAX_AGENDA_ENTRIES,
+  MAX_ALTERNATIVES_PER_KEY,
   MAX_ENUMERATION_STEPS,
+  MAX_FRAGMENT_SETS_PER_VECTOR,
   MAX_FRAGMENT_INPUTS,
   MAX_POOL_SIGNALS,
   MAX_RETURNED_CANDIDATES,

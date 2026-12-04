@@ -367,6 +367,7 @@ export function executeSynthesis(objective: SynthesisObjective): SynthesisResult
     candidates: accepted,
     trace: trace.build(terminationReason),
     statistics: trace.getStatistics({ searchBudget, searchEffortExpended: search.effort }),
+    searchAccounting: search.accounting,
   };
 }
 

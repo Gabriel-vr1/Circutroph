@@ -94,8 +94,13 @@ describe('demonstration: two distinct recovered fragments (Requirement 8.5)', ()
     expect(andNot.provenance[0]?.sourceCircuitId).toBe('contextual-reject');
   });
 
-  it('synthesizes the objective with one instance of each fragment, both contributing', () => {
-    const { objective, xor, andNot, library } = build();
+  it('prefers the smaller circuit that reuses one recovered fragment for both outputs', () => {
+    // Stage 3B change. This test used to require one instance of each fragment (3 gates). With
+    // joint-output sharing the search finds a 2-gate circuit: the recovered XOR drives x, and
+    // AND(a, x) gives y (a AND (a XOR b) = a AND NOT b). The two-fragment circuit is still
+    // valid but costs more, so ranking correctly drops it. Distinct-fragment composition is
+    // exercised separately; it cannot be forced by an objective whose minimum needs one fragment.
+    const { objective, xor, library } = build();
     const before = library.serialize();
     const result = synthesize(objective);
 
@@ -104,34 +109,44 @@ describe('demonstration: two distinct recovered fragments (Requirement 8.5)', ()
     const best = result.candidates[0];
     if (best === undefined || result.circuit === undefined) throw new Error('expected a best candidate');
     expect(result.circuit).toBe(best.circuit);
-    expect(best.gateCount).toBe(3);
+    expect(best.gateCount).toBe(2);
 
-    // Two instances, two DIFFERENT fragment ids, each with its own non-empty contribution.
-    expect(best.fragmentInstances).toHaveLength(2);
-    const [first, second] = best.fragmentInstances;
-    expect(first?.fragmentId).not.toBe(second?.fragmentId);
-    expect(new Set(best.fragmentInstances.map((instance) => instance.fragmentId))).toEqual(new Set([xor.id, andNot.id]));
-    for (const instance of best.fragmentInstances) expect(instance.contributesToOutputs.length).toBeGreaterThan(0);
-    const contributes = (id: string) => best.fragmentInstances.find((instance) => instance.fragmentId === id)?.contributesToOutputs;
-    expect(contributes(xor.id)).toEqual(['x']);
-    expect(contributes(andNot.id)).toEqual(['y']);
+    expect(best.fragmentInstances).toHaveLength(1);
+    expect(best.fragmentInstances[0]?.fragmentId).toBe(xor.id);
+    expect(best.fragmentInstances[0]?.contributesToOutputs).toEqual(['x', 'y']);
+    // Every ranked candidate is at the best gate count: no costlier circuit is returned.
+    expect(result.candidates.every((candidate) => candidate.gateCount === 2)).toBe(true);
 
     // Independent oracle (plain JS operators), not the engine's simulator.
     expect(circuitTable(result.circuit, INPUTS, objective.outputs)).toEqual(objective.truthTable);
 
     // Every recovered gate traces to its real source circuit.
     expectTracesToSource(result, xor);
-    expectTracesToSource(result, andNot);
 
     expect(library.serialize()).toBe(before);
   });
 
-  it('is limited honestly: an equal-cost circuit without recovered material also exists', () => {
+  it('still accepts a library of two distinct fragments, using only what contributes', () => {
+    const { objective, andNot } = build();
+    const result = synthesize(objective);
+    expect(result.outcome).toBe('success');
+    // The AND-NOT fragment is available but not needed by the minimal circuit, so it is not
+    // reported: unused fragments never appear as provenance.
+    const used = new Set((result.candidates[0]?.fragmentInstances ?? []).map((instance) => instance.fragmentId));
+    expect(used.has(andNot.id)).toBe(false);
+  });
+
+  it('is limited honestly: a smaller circuit without recovered material also exists', () => {
     const { objective } = build();
     const primitive = synthesize({ ...objective, mode: 'primitive-only' });
     expect(primitive.outcome).toBe('success');
-    // Same gate count, so use of two fragments is a ranking choice, not a necessity.
-    expect(primitive.candidates[0]?.gateCount).toBe(3);
+    // Stage 3B change: this used to expect 3 gates. That value reflected the baseline's
+    // inability to share logic between outputs, not the true minimum. y = a AND NOT b equals
+    // a AND (a XOR b), so XOR(a,b) -> x and AND(a, x) -> y needs only 2 gates (checked below
+    // with the independent oracle). Using two recovered fragments is therefore not a necessity.
+    expect(primitive.candidates[0]?.gateCount).toBe(2);
     expect(primitive.candidates[0]?.fragmentInstances).toEqual([]);
+    if (primitive.circuit === undefined) throw new Error('expected a circuit');
+    expect(circuitTable(primitive.circuit, INPUTS, objective.outputs)).toEqual(objective.truthTable);
   });
 });

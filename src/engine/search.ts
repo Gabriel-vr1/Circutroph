@@ -30,7 +30,7 @@ import { gateTopologicalOrder } from './simulate';
 import type { TraceBuilder } from './trace';
 import { validateCircuit } from './validate';
 import { cloneJson, freezeSnapshot } from './snapshot';
-import type { FragmentInstance, SearchTerminationReason, SynthesisObjective } from './synthesis-types';
+import type { FragmentInstance, SearchAccounting, SearchTerminationReason, SynthesisObjective } from './synthesis-types';
 import {
   combineCircuits,
   generateNodeId,
@@ -827,6 +827,24 @@ export const MAX_FRAGMENT_INPUTS = 4;
 export const MAX_ENUMERATION_STEPS = 5_000_000;
 /** Bound on source combinations generated before sorting down to MAX_SOURCE_VARIANTS. */
 const MAX_VARIANT_ENUMERATION = 4_096;
+/**
+ * Joint-output alternatives retained per (vector, fragment-id set) key, in
+ * addition to the pool representative. Only keys that match an objective
+ * output are eligible, and only alternatives that are not dominated and can
+ * still fit the gate bound together with the other outputs are admitted, so
+ * this is a ceiling and not a target.
+ */
+export const MAX_ALTERNATIVES_PER_KEY = 8;
+/**
+ * Distinct recovered-fragment sets kept per vector in the enumeration pool, in
+ * addition to the cheapest signal without recovered material. Whether a signal
+ * depends on recovered material matters for the recovery requirement; which
+ * fragment combination it depends on matters only for provenance diversity.
+ * Keying the pool on every exact combination filled it with copies of the same
+ * function (1,710 of 1,997 pool slots on the 17-entry demo library) and left no room
+ * for the signals the circuit needs.
+ */
+export const MAX_FRAGMENT_SETS_PER_VECTOR = 2;
 
 /**
  * Fixed enumeration order of primitive gate types. Binary gates are all
@@ -863,15 +881,23 @@ export interface SearchOutcome {
    * assembled. It is never returned in recovery-dependent mode.
    */
   readonly primitiveOnlySolutionSeen: boolean;
+  /** Where the effort went; see {@link SearchAccounting}. */
+  readonly accounting: SearchAccounting;
 }
 
 /** Search-side description of one pool signal. */
 interface PoolSignal {
   readonly id: string;
-  /** Position in pool insertion order. */
+  /** Position in the enumeration pool; -1 for a retained joint-output alternative (not in the pool). */
   readonly index: number;
+  /** Creation order over pool signals and alternatives; used for deterministic tie-breaks. */
+  readonly serial: number;
   /** Indices (into the state's gate list) of the gates this signal depends on. */
   readonly cone: ReadonlySet<number>;
+  /** The cone without the gates this signal itself added: what its operands already depend on. */
+  readonly support: ReadonlySet<number>;
+  /** Gates this signal itself adds (1 for a primitive, the gate count for a fragment). */
+  readonly ownCost: number;
   readonly depth: number;
   /** Sorted ids of library fragments instantiated in the cone. */
   readonly fragmentIds: readonly string[];
@@ -1033,7 +1059,16 @@ function unreadable(trace: TraceBuilder): SearchOutcome {
     truncated: false,
     recoveryMaterialAvailable: false,
     primitiveOnlySolutionSeen: false,
+    accounting: Object.freeze(emptyAccounting()),
   });
+}
+
+function emptyAccounting(): SearchAccounting {
+  return {
+    effort: 0, evaluations: 0, novelExpansions: 0, duplicateEvaluations: 0, alternativesRetained: 0,
+    failedEvaluations: 0, novelEffort: 0, alternativeEffort: 0, duplicateEffort: 0, failedEffort: 0,
+    enumerationSteps: 0, discoveryEffort: null,
+  };
 }
 
 /**
@@ -1091,15 +1126,96 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
   const vectors: SignalVector[] = [];
   const byId = new Map<string, PoolSignal>();
   const seen = new Set<string>();
-  const dedupeKey = (vector: SignalVector, fragmentIds: readonly string[]): string =>
-    `${vectorKey(vector)}|${fragmentIds.join(',')}`;
+  /** Tagged (recovered-material) pool signals per vector; see MAX_FRAGMENT_SETS_PER_VECTOR. */
+  const taggedPerVector = new Map<string, number>();
+  let serial = 0;
+  const dedupeKey = (vector: SignalVector, fragmentIds: readonly string[], text: string = vectorKey(vector)): string =>
+    `${text}|${fragmentIds.join(',')}`;
   for (const [id, entry] of state.signals) {
-    const signal: PoolSignal = { id, index: pool.length, cone: new Set<number>(), depth: 0, fragmentIds: [] };
+    const signal: PoolSignal = {
+      id, index: pool.length, serial: serial++, cone: new Set<number>(), support: new Set<number>(),
+      ownCost: 0, depth: 0, fragmentIds: [],
+    };
     pool.push(signal);
     vectors.push(entry.vector);
     byId.set(id, signal);
     seen.add(dedupeKey(entry.vector, signal.fragmentIds));
   }
+
+  // Joint-output bookkeeping. `satisfiers` lists every signal (pool or retained
+  // alternative) whose vector equals an output's target; `retained` lists, per
+  // dedupe key of such a vector, the signals kept so far (pool representative first).
+  const targetKeys = new Map<string, string[]>();
+  for (const [outputId, target] of targets) {
+    const list = targetKeys.get(vectorKey(target)) ?? [];
+    list.push(outputId);
+    targetKeys.set(vectorKey(target), list);
+  }
+  const satisfiers = new Map<string, PoolSignal[]>([...targets.keys()].map((id) => [id, []]));
+  const retained = new Map<string, PoolSignal[]>();
+  const recordSatisfier = (signal: PoolSignal, vector: SignalVector, key: string): void => {
+    if (targets.size < 2) return;
+    const outputs = targetKeys.get(vectorKey(vector));
+    if (outputs === undefined) return;
+    for (const outputId of outputs) satisfiers.get(outputId)?.push(signal);
+    const list = retained.get(key);
+    if (list === undefined) retained.set(key, [signal]);
+    else list.push(signal);
+  };
+  for (const signal of pool) recordSatisfier(signal, vectors[signal.index] as SignalVector, dedupeKey(vectors[signal.index] as SignalVector, signal.fragmentIds));
+  // Alternatives only pay off when outputs can share gates: a single output is
+  // always best served by its cheapest signal, which the pool already holds.
+  const jointOutputs = targets.size >= 2;
+  const tried = new Set<string>();
+  const accounting = { ...emptyAccounting() } as { -readonly [K in keyof SearchAccounting]: SearchAccounting[K] };
+
+  type SettleKind = 'novel' | 'alternative' | 'duplicate' | 'failed';
+  /** Attribute one evaluation's effort to what it produced. */
+  const settleEvaluation = (kind: SettleKind, units: number): void => {
+    if (kind === 'novel') { accounting.novelExpansions++; accounting.novelEffort += units; }
+    else if (kind === 'alternative') { accounting.alternativesRetained++; accounting.alternativeEffort += units; }
+    else if (kind === 'duplicate') { accounting.duplicateEvaluations++; accounting.duplicateEffort += units; }
+    else { accounting.failedEvaluations++; accounting.failedEffort += units; }
+  };
+
+  /** Size of the union of two gate sets. */
+  const unionWith = (a: ReadonlySet<number>, b: ReadonlySet<number>): number => unionSize(a, b);
+
+  /**
+   * Decide whether a duplicate evaluation is kept as a joint-output alternative.
+   * Only vectors that match an objective output qualify. An alternative is
+   * rejected when
+   * - a retained signal with the same key is at least as shallow, adds no more
+   *   gates and depends on a subset of the gates it depends on (dominance: any
+   *   joint circuit using it could use the retained signal at no greater cost);
+   * - for some other output that already has satisfiers, every satisfier
+   *   together with it exceeds the gate bound (the pairwise union is a lower
+   *   bound on the joint circuit size); or
+   * - the per-key ceiling is reached.
+   * The check uses only gate-set structure, not signal names or gate types.
+   */
+  const admitAlternative = (
+    key: string, vector: SignalVector, support: ReadonlySet<number>, ownCost: number, depth: number,
+  ): boolean => {
+    if (!jointOutputs) return false;
+    const outputs = targetKeys.get(vectorKey(vector));
+    if (outputs === undefined) return false;
+    const kept = retained.get(key) ?? [];
+    if (kept.length - 1 >= MAX_ALTERNATIVES_PER_KEY) return false;
+    for (const other of kept) {
+      if (other.depth <= depth && other.ownCost <= ownCost && [...other.support].every((gate) => support.has(gate))) return false;
+    }
+    const limit = costLimit();
+    for (const [outputId, list] of satisfiers) {
+      if (outputs.includes(outputId) || list.length === 0) continue;
+      let fits = false;
+      for (const signal of list) {
+        if (unionWith(support, signal.cone) + ownCost <= limit) { fits = true; break; }
+      }
+      if (!fits) return false;
+    }
+    return true;
+  };
 
   const agenda = new Agenda();
   let seq = 0;
@@ -1158,6 +1274,10 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
         if (chosen.includes(index)) continue;
         if (!step()) return;
         const signal = pool[index] as PoolSignal;
+        // Pool cone sizes never decrease with the index (signals are committed in cost order), and the
+        // merged cone contains this signal's cone, so once that alone is too large every later
+        // signal is too. Exact pruning: nothing feasible is skipped.
+        if (signal.cone.size + usableFragment.gateCount > costLimit()) break;
         if (signal.depth + (usableFragment.relativeDepth[position] ?? 0) > maxDepth) continue;
         const merged = new Set<number>(union);
         for (const gate of signal.cone) merged.add(gate);
@@ -1183,6 +1303,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
         for (let earlier = 0; earlier < newest; earlier++) {
           if (!step()) return;
           const other = pool[earlier] as PoolSignal;
+          if (other.cone.size + 1 > costLimit()) break; // cone sizes are non-decreasing in pool order
           if (Math.max(other.depth, latest.depth) + 1 > maxDepth) continue;
           const cost = unionSize(other.cone, latest.cone) + 1;
           if (cost > costLimit()) continue;
@@ -1205,7 +1326,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     const order = (a: string, b: string): number => {
       const x = byId.get(a) as PoolSignal;
       const y = byId.get(b) as PoolSignal;
-      return (x.cone.size - y.cone.size) || (x.depth - y.depth) || (x.index - y.index);
+      return (x.cone.size - y.cone.size) || (x.depth - y.depth) || (x.serial - y.serial);
     };
     const outputIds = [...targets.keys()];
     const lists = outputIds.map((id) => [...(matching.get(id) ?? [])].sort(order));
@@ -1218,8 +1339,12 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     }
     const variants: Variant[] = [];
     let complete = true;
-    const walk = (position: number, picked: readonly string[]): void => {
+    const limitNow = costLimit();
+    const walk = (position: number, picked: readonly string[], union: ReadonlySet<number>): void => {
       if (!complete) return;
+      // Branch and bound: the union of the chosen cones only grows, so a partial
+      // choice already over the gate bound cannot lead to an acceptable circuit.
+      if (union.size > limitNow) return;
       if (position === outputIds.length) {
         if (variants.length >= MAX_VARIANT_ENUMERATION) {
           complete = false;
@@ -1234,13 +1359,17 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
           choice,
           cost: cone.size,
           depth: infos.reduce((deepest, info) => Math.max(deepest, info.depth), 0),
-          indices: infos.map((info) => info.index),
+          indices: infos.map((info) => info.serial),
         });
         return;
       }
-      for (const id of lists[position] ?? []) walk(position + 1, [...picked, id]);
+      for (const id of lists[position] ?? []) {
+        const merged = new Set<number>(union);
+        for (const gate of (byId.get(id) as PoolSignal).cone) merged.add(gate);
+        walk(position + 1, [...picked, id], merged);
+      }
     };
-    walk(0, []);
+    walk(0, [], new Set<number>());
     variants.sort((a, b) => {
       if (a.cost !== b.cost) return a.cost - b.cost;
       if (a.depth !== b.depth) return a.depth - b.depth;
@@ -1253,6 +1382,10 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     if (!complete || variants.length > MAX_SOURCE_VARIANTS) truncated = true;
 
     for (const variant of variants.slice(0, MAX_SOURCE_VARIANTS)) {
+      // The same source choice is never assembled twice across harvests.
+      const choiceKey = outputIds.map((id) => variant.choice[id]).join('|');
+      if (tried.has(choiceKey)) continue;
+      tried.add(choiceKey);
       const assembled = assembleCandidate(
         state,
         { inputs: objective.inputs, outputs: objective.outputs },
@@ -1295,11 +1428,20 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
         continue;
       }
 
-      candidates.push(Object.freeze({ ...candidate, searchEffort: effort }));
-      bestGateCount = Math.min(bestGateCount, candidate.gateCount);
-      if (candidates.length >= MAX_RETURNED_CANDIDATES) {
+      // Only circuits at the best gate count are kept: a smaller one evicts the rest, and a
+      // full set of equal-cost circuits never blocks the search from finding a smaller one.
+      if (candidate.gateCount > bestGateCount) continue;
+      if (candidates.length >= MAX_RETURNED_CANDIDATES && candidate.gateCount === bestGateCount) {
         truncated = true;
-        return true;
+        continue;
+      }
+      candidates.push(Object.freeze({ ...candidate, searchEffort: effort }));
+      if (accounting.discoveryEffort === null) accounting.discoveryEffort = effort;
+      if (candidate.gateCount < bestGateCount) {
+        bestGateCount = candidate.gateCount;
+        for (let index = candidates.length - 1; index >= 0; index--) {
+          if ((candidates[index] as SearchCandidate).gateCount > bestGateCount) candidates.splice(index, 1);
+        }
       }
     }
     return false;
@@ -1314,7 +1456,9 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
   while (termination === null) {
     const next = agenda.peek();
     if (next === undefined) break;
-    if (candidates.length > 0 && next.cost > bestGateCount) {
+    // Equal-cost alternatives stop at the cap; anything cheaper than the best must still be tried.
+    if (candidates.length > 0 &&
+        (next.cost > bestGateCount || (candidates.length >= MAX_RETURNED_CANDIDATES && next.cost >= bestGateCount))) {
       termination = 'success';
       break;
     }
@@ -1325,6 +1469,8 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     }
     agenda.pop();
     effort += next.effort;
+    accounting.evaluations++;
+    const settle = (kind: SettleKind): void => settleEvaluation(kind, next.effort);
 
     const operands = next.operands.map((index) => pool[index] as PoolSignal);
     const inputVectors = next.operands.map((index) => vectors[index] as SignalVector);
@@ -1333,20 +1479,42 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     if (next.fragment !== null) {
       trace.add({ type: 'fragment-considered', fragmentId: next.fragment.fragment.id, mappingCount: 1 });
       const computed = computeFragmentVector(next.fragment.fragment, inputVectors);
-      if (!computed.ok) continue;
+      if (!computed.ok) { settle('failed'); continue; }
       vector = computed.value;
       fragmentIds = mergeFragmentIds(operands.map((signal) => signal.fragmentIds), next.fragment.fragment.id);
     } else {
       const computed = computeGateVector(next.gateType as GateType, inputVectors);
-      if (!computed.ok) continue;
+      if (!computed.ok) { settle('failed'); continue; }
       vector = computed.value;
       fragmentIds = mergeFragmentIds(operands.map((signal) => signal.fragmentIds));
     }
 
-    // Novelty pruning: keep only the first (cheapest) signal per vector and fragment-id set.
-    const key = dedupeKey(vector, fragmentIds);
-    if (seen.has(key)) continue;
-    if (pool.length >= MAX_POOL_SIGNALS) {
+    // Novelty pruning: the first (cheapest) signal per vector and fragment-id set
+    // joins the enumeration pool. A later equivalent evaluation is still counted
+    // as work. It is dropped unless it is a joint-output alternative (see admitAlternative).
+    const vectorText = vectorKey(vector);
+    const key = dedupeKey(vector, fragmentIds, vectorText);
+    // Gate-set bookkeeping is only built when it can matter: for a novel signal,
+    // or for a duplicate that matches an output (a possible joint-output alternative).
+    const unionOfOperands = (): Set<number> => {
+      const union = new Set<number>();
+      for (const signal of operands) for (const gate of signal.cone) union.add(gate);
+      return union;
+    };
+    let support: Set<number> | null = null;
+    let asAlternative = false;
+    const fragmentSetsFull = fragmentIds.length > 0 && (taggedPerVector.get(vectorText) ?? 0) >= MAX_FRAGMENT_SETS_PER_VECTOR;
+    if (seen.has(key) || fragmentSetsFull) {
+      if (!jointOutputs || !targetKeys.has(vectorText)) { settle('duplicate'); continue; }
+      support = unionOfOperands();
+      const depth = next.fragment !== null
+        ? operands.reduce((deepest, signal, position) =>
+          Math.max(deepest, signal.depth + (next.fragment?.relativeDepth[position] ?? 0)), 0)
+        : 1 + operands.reduce((deepest, signal) => Math.max(deepest, signal.depth), 0);
+      if (!admitAlternative(key, vector, support, next.effort, depth)) { settle('duplicate'); continue; }
+      asAlternative = true;
+    } else if (pool.length >= MAX_POOL_SIGNALS) {
+      settle('failed');
       truncated = true;
       agendaTruncated = true;
       break;
@@ -1376,23 +1544,38 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
       committed = expandWithPrimitive(state, gateType, operands.map((signal) => signal.id), bounds);
       if (committed !== null) trace.add({ type: 'primitive-expanded', gateType, signalCount: committed.signals.size });
     }
-    if (committed === null || committed.gates.length !== gatesBefore + next.effort) continue;
+    if (committed === null || committed.gates.length !== gatesBefore + next.effort) { settle('failed'); continue; }
 
     const newId = next.fragment !== null
       ? (committed.fragmentInstances[committed.fragmentInstances.length - 1] as FragmentInstance).outputSignal
       : (committed.gates[gatesBefore] as GateNode).id;
     const entry = committed.signals.get(newId);
-    if (entry === undefined) continue;
+    if (entry === undefined) { settle('failed'); continue; }
 
-    const cone = new Set<number>();
-    for (const signal of operands) for (const gate of signal.cone) cone.add(gate);
+    const ownSupport = support ?? unionOfOperands();
+    const cone = new Set<number>(ownSupport);
     for (let offset = 0; offset < next.effort; offset++) cone.add(gatesBefore + offset);
-    const created: PoolSignal = { id: newId, index: pool.length, cone, depth: entry.depth, fragmentIds };
+    const created: PoolSignal = {
+      id: newId, index: asAlternative ? -1 : pool.length, serial: serial++, cone, support: ownSupport,
+      ownCost: next.effort, depth: entry.depth, fragmentIds,
+    };
     state = committed;
+    byId.set(newId, created);
+    recordSatisfier(created, entry.vector, key);
+    if (asAlternative) {
+      // Kept for output assembly only: not enumerated further, so the pool does not grow.
+      settle('alternative');
+      if (allOutputsSatisfied(state, targets) && harvest()) {
+        termination = 'success';
+        break;
+      }
+      continue;
+    }
+    settle('novel');
     pool.push(created);
     vectors.push(entry.vector);
-    byId.set(newId, created);
     seen.add(key);
+    if (fragmentIds.length > 0) taggedPerVector.set(vectorText, (taggedPerVector.get(vectorText) ?? 0) + 1);
 
     // Goal test: only a signal that matches some target can complete a new solution.
     let matchesTarget = false;
@@ -1433,5 +1616,6 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     truncated,
     recoveryMaterialAvailable,
     primitiveOnlySolutionSeen,
+    accounting: Object.freeze({ ...accounting, effort, enumerationSteps: steps }),
   });
 }

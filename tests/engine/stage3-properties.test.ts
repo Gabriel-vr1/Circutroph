@@ -244,7 +244,8 @@ describe('P3: primitive-only synthesis reproduces random target functions', () =
     const sample = new Set<number>([0x96, 0xe8, 0x69, 0x80, 0x01, 0x00, 0xff]);
     while (sample.size < 20) sample.add(int(rng, 0, 255));
     for (const f of sample) checkSynthesis(['a', 'b', 'c'], f.toString(2).padStart(8, '0'));
-  });
+    // Runs about 1.5s alone but 4.7-5.8s under parallel full-suite load, so it gets its own timeout.
+  }, 15_000);
 });
 
 // --- P4 ---------------------------------------------------------------------
