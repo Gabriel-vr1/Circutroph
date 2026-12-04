@@ -48,6 +48,48 @@ export interface SynthesisObjective {
   readonly library: FragmentLibrary;
   /** Synthesis mode. */
   readonly mode: SynthesisMode;
+  /**
+   * Search policy. Omitted means `bounded-optimisation`, the behaviour before
+   * policies existed. Never assign `undefined`; omit the property.
+   */
+  readonly searchPolicy?: SearchPolicy;
+}
+
+/**
+ * How the search decides it is finished.
+ * - `bounded-optimisation` (default): keep going within the cost frontier and the
+ *   configured limits to find the fewest gates. Not a global optimality guarantee.
+ * - `first-verified`: return as soon as one candidate passes the gate and depth
+ *   bounds, whole-circuit truth-table verification and the requested recovery mode.
+ */
+export type SearchPolicy = 'bounded-optimisation' | 'first-verified';
+
+/**
+ * Why the search stopped, in structured form (the legacy outcome and the
+ * terminal trace text are unchanged).
+ * - `first-verified`: the policy accepted the first verified candidate.
+ * - `cost-frontier`: every remaining expansion costs more gates than the best candidate found.
+ * - `candidate-cap`: the returned-candidate cap was reached at the best cost.
+ * - `budget`: the next evaluation would exceed `searchBudget`.
+ * - `pool-cap`: the signal pool reached its hard cap.
+ * - `agenda-drained`: no expansions remain (possibly because a hard cap truncated enumeration; see `limitsReached`).
+ * - `no-recovery-material`: recovery-dependent mode and the library offered no usable fragment.
+ * - `invalid-input`: the objective could not be read by the search.
+ */
+export type SearchStopReason =
+  | 'first-verified' | 'cost-frontier' | 'candidate-cap' | 'budget'
+  | 'pool-cap' | 'agenda-drained' | 'no-recovery-material' | 'invalid-input';
+
+export interface SearchStop {
+  /** The policy that governed this search. */
+  readonly policy: SearchPolicy;
+  readonly reason: SearchStopReason;
+  /**
+   * Hard limits that were actually reached during the search, sorted:
+   * `agenda-cap`, `budget`, `candidate-cap`, `enumeration-cap`, `pool-cap`, `variant-cap`.
+   * A successful run can still list limits that discarded work.
+   */
+  readonly limitsReached: readonly string[];
 }
 
 /**
@@ -87,8 +129,18 @@ export interface FragmentInstance {
   readonly boundaryMapping: Readonly<Record<string, string>>;
   /** Signal id in the synthesized circuit carrying the fragment output. */
   readonly outputSignal: string;
-  /** Names of objective outputs this instance contributes to functionally. */
+  /**
+   * Objective outputs this instance verifiably influences: for each, replacing
+   * the instance's root signal by constant 0 and by constant 1 each changes that
+   * output on some input row. Empty for an instance that is only structurally present.
+   */
   readonly contributesToOutputs: readonly string[];
+  /**
+   * Objective outputs structurally reachable from the instance root (its output cone).
+   * Present on instances reported by candidate assembly; never smaller than
+   * `contributesToOutputs`. Structural reach is not evidence of influence.
+   */
+  readonly reachableOutputs?: readonly string[];
 }
 
 /** A correct (or under-evaluation) candidate circuit. */
@@ -147,6 +199,10 @@ export interface SearchAccounting {
   readonly enumerationSteps: number;
   /** Effort spent when the first verified candidate was found; null if none. */
   readonly discoveryEffort: number | null;
+  /** Truth-table rows examined while profiling library fragments (signature, symmetry and terminal checks). */
+  readonly profileRowsExamined?: number;
+  /** Fragments skipped before enumeration because they could not directly satisfy any output. */
+  readonly terminalFragmentsScreened?: number;
 }
 
 /** Bounded record of operations actually executed. */
@@ -217,6 +273,8 @@ export interface SynthesisResult {
   readonly statistics: SynthesisStatistics;
   /** Search resource accounting; omitted when the objective was invalid and no search ran. */
   readonly searchAccounting?: SearchAccounting;
+  /** Structured stop reason and limits reached; omitted when the objective was invalid and no search ran. */
+  readonly searchStop?: SearchStop;
   /** Validation issues, present only when `outcome` is `invalid`. */
   readonly issues?: readonly ValidationIssue[];
 }

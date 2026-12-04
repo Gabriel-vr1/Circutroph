@@ -21,16 +21,20 @@ import { ProvenanceAccumulator } from './provenance';
 import {
   computeFragmentVector,
   computeGateVector,
+  computeVectorFromSignature,
   inputSignalVectors,
   vectorKey,
   vectorMatches,
   type SignalVector,
 } from './signals';
 import { gateTopologicalOrder } from './simulate';
+import { computeSignature } from './signature';
 import type { TraceBuilder } from './trace';
 import { validateCircuit } from './validate';
 import { cloneJson, freezeSnapshot } from './snapshot';
-import type { FragmentInstance, SearchAccounting, SearchTerminationReason, SynthesisObjective } from './synthesis-types';
+import type {
+  FragmentInstance, SearchAccounting, SearchPolicy, SearchStop, SearchStopReason, SearchTerminationReason, SynthesisObjective,
+} from './synthesis-types';
 import {
   combineCircuits,
   generateNodeId,
@@ -590,7 +594,11 @@ export interface AssembledCandidate {
   readonly gateCount: number;
   /** Combinational depth of the pruned circuit. */
   readonly depth: number;
-  /** Only instances that survive pruning and contribute to at least one output. */
+  /**
+   * Instances that survive pruning and structurally reach at least one output.
+   * `contributesToOutputs` lists the outputs each verifiably influences (it may
+   * be empty); `reachableOutputs` lists what it structurally reaches.
+   */
   readonly fragmentInstances: readonly FragmentInstance[];
   /** Ids of gates removed by pruning, in declaration order. */
   readonly removedGateIds: readonly string[];
@@ -754,7 +762,7 @@ export function assembleCandidate(
     const accumulator = new ProvenanceAccumulator();
     for (const instance of state.fragmentInstances) accumulator.recordInstantiation(instance);
     accumulator.updateAfterPruning(new Set<string>(pruned.value.remainingGateIds));
-    const fragmentInstances = accumulator.getContributingInstances(circuit);
+    const fragmentInstances = accumulator.analyzeInstances(circuit);
 
     return {
       ok: true,
@@ -883,6 +891,8 @@ export interface SearchOutcome {
   readonly primitiveOnlySolutionSeen: boolean;
   /** Where the effort went; see {@link SearchAccounting}. */
   readonly accounting: SearchAccounting;
+  /** Structured stop reason, governing policy and hard limits reached. */
+  readonly stop: SearchStop;
 }
 
 /** Search-side description of one pool signal. */
@@ -901,15 +911,30 @@ interface PoolSignal {
   readonly depth: number;
   /** Sorted ids of library fragments instantiated in the cone. */
   readonly fragmentIds: readonly string[];
+  /** Source circuit of the fragment that directly produced this signal; null for inputs and primitives. */
+  readonly sourceTag: string | null;
 }
 
-/** A library fragment the search can instantiate, with precomputed shape data. */
+/** A library fragment the search can instantiate, with precomputed profile data. */
 interface UsableFragment {
   readonly fragment: Fragment;
   readonly inputCount: number;
   readonly gateCount: number;
   /** Longest gate path from each boundary input (in fragment input order) to the root. */
   readonly relativeDepth: readonly number[];
+  /** Verified truth vector in the fragment's own input order (MSB first); see `computeSignature`. */
+  readonly bits: readonly boolean[];
+  /** Number of true rows in `bits`. */
+  readonly weight: number;
+  /**
+   * Per boundary input: the nearest preceding input it is interchangeable with
+   * (swapping the two leaves the verified response unchanged and their
+   * input-to-root depths are equal), or -1. Bindings that differ only by such a
+   * swap are the same candidate, so only the ascending order is enumerated.
+   */
+  readonly interchangeable: readonly number[];
+  /** Source circuit named by the provenance record that matches the actual fragment graph. */
+  readonly source: string;
 }
 
 interface AgendaEntry {
@@ -923,9 +948,14 @@ interface AgendaEntry {
   readonly fragment: UsableFragment | null;
   /** Operand pool indices, in port order (primitive) or fragment input order. */
   readonly operands: readonly number[];
+  /**
+   * True for a fragment binding that directly consumes a signal produced by a
+   * fragment of a different source circuit. Used only as a tie preference.
+   */
+  readonly serialReuse?: boolean;
 }
 
-/** Binary min-heap ordered by (cost, seq). */
+/** Binary min-heap ordered by (cost, direct cross-source reuse first, seq). */
 class Agenda {
   readonly #heap: AgendaEntry[] = [];
 
@@ -973,7 +1003,9 @@ class Agenda {
   }
 
   static #before(a: AgendaEntry, b: AgendaEntry): boolean {
-    return a.cost < b.cost || (a.cost === b.cost && a.seq < b.seq);
+    if (a.cost !== b.cost) return a.cost < b.cost;
+    if (!!a.serialReuse !== !!b.serialReuse) return !!a.serialReuse;
+    return a.seq < b.seq;
   }
 }
 
@@ -998,19 +1030,28 @@ function mergeFragmentIds(lists: readonly (readonly string[])[], extra?: string)
 }
 
 /**
- * Describe a library fragment for the search, or return `null` when it cannot
+ * Profile a library fragment for the search, or return `null` when it cannot
  * be used: wrong shape, more than {@link MAX_FRAGMENT_INPUTS} inputs, more
  * gates than `maxGates`, deeper than `maxDepth`, no matching provenance
  * record, or not a connected single-root circuit.
+ *
+ * The profile is built from the fragment's own verified signature
+ * (`computeSignature` of its circuit, which the library already required to
+ * equal the stored key): its truth vector, weight, which boundary inputs are
+ * interchangeable, and the longest path from each input to the root.
+ * `profile.rows` accumulates the truth-table rows examined doing so.
  */
-function describeFragment(fragment: Fragment, maxGates: number, maxDepth: number): UsableFragment | null {
+function describeFragment(
+  fragment: Fragment, maxGates: number, maxDepth: number, profile: { rows: number },
+): UsableFragment | null {
   try {
     if (!isRecord(fragment) || !isRecord(fragment.circuit) || !validateCircuit(fragment.circuit).valid) return null;
     const { inputs, gates, outputs, connections } = fragment.circuit;
     if (inputs.length < 1 || inputs.length > MAX_FRAGMENT_INPUTS) return null;
     if (gates.length < 1 || gates.length > maxGates || outputs.length !== 1) return null;
     if (outputs[0]?.source !== fragment.rootGateId || !gates.some((gate) => gate.id === fragment.rootGateId)) return null;
-    if (selectProvenance(fragment) === null) return null;
+    const provenance = selectProvenance(fragment);
+    if (provenance === null) return null;
     const order = gateTopologicalOrder(fragment.circuit);
     if (order === null) return null;
 
@@ -1034,7 +1075,36 @@ function describeFragment(fragment: Fragment, maxGates: number, maxDepth: number
     }
     // A fragment deeper than maxDepth can never be placed.
     if (Math.max(...relativeDepth) > maxDepth) return null;
-    return { fragment, inputCount: inputs.length, gateCount: gates.length, relativeDepth };
+
+    const signature = computeSignature(fragment.circuit);
+    if (!signature.ok || signature.value.key !== fragment.signature) return null;
+    const bits = signature.value.vector;
+    profile.rows += bits.length;
+
+    // Interchangeable inputs: swapping inputs p and q leaves every row's output unchanged.
+    const count = inputs.length;
+    const interchangeable: number[] = new Array<number>(count).fill(-1);
+    for (let q = 1; q < count; q++) {
+      for (let p = q - 1; p >= 0; p--) {
+        if (relativeDepth[p] !== relativeDepth[q]) continue;
+        const bitP = 2 ** (count - 1 - p);
+        const bitQ = 2 ** (count - 1 - q);
+        let same = true;
+        for (let row = 0; row < bits.length && same; row++) {
+          const hasP = Math.floor(row / bitP) % 2 === 1;
+          const hasQ = Math.floor(row / bitQ) % 2 === 1;
+          if (hasP === hasQ) continue;
+          const swapped = hasP ? row - bitP + bitQ : row + bitP - bitQ;
+          if (bits[row] !== bits[swapped]) same = false;
+        }
+        profile.rows += bits.length;
+        if (same) { interchangeable[q] = p; break; }
+      }
+    }
+    return {
+      fragment, inputCount: count, gateCount: gates.length, relativeDepth, bits,
+      weight: bits.filter(Boolean).length, interchangeable, source: provenance.sourceCircuitId,
+    };
   } catch {
     return null;
   }
@@ -1060,6 +1130,7 @@ function unreadable(trace: TraceBuilder): SearchOutcome {
     recoveryMaterialAvailable: false,
     primitiveOnlySolutionSeen: false,
     accounting: Object.freeze(emptyAccounting()),
+    stop: Object.freeze({ policy: 'bounded-optimisation' as const, reason: 'invalid-input' as const, limitsReached: Object.freeze([] as string[]) }),
   });
 }
 
@@ -1067,7 +1138,7 @@ function emptyAccounting(): SearchAccounting {
   return {
     effort: 0, evaluations: 0, novelExpansions: 0, duplicateEvaluations: 0, alternativesRetained: 0,
     failedEvaluations: 0, novelEffort: 0, alternativeEffort: 0, duplicateEffort: 0, failedEffort: 0,
-    enumerationSteps: 0, discoveryEffort: null,
+    enumerationSteps: 0, discoveryEffort: null, profileRowsExamined: 0, terminalFragmentsScreened: 0,
   };
 }
 
@@ -1112,14 +1183,38 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
   });
   const bounds: SearchBounds = { searchBudget, maxGates: searchBudget, maxDepth };
 
+  const policy: SearchPolicy = objective.searchPolicy ?? 'bounded-optimisation';
+  const profile = { rows: 0 };
+  let terminalFragmentsScreened = 0;
   const usable: UsableFragment[] = [];
+  let profiled = 0;
   if (recoveryMode) {
+    // True-row weights of the objective outputs, for the terminal screen below.
+    const targetWeights = new Set<number>();
+    for (const target of targets.values()) targetWeights.add(target.filter(Boolean).length);
     for (const fragment of objective.library.listAll()) {
-      const described = describeFragment(fragment, maxGates, maxDepth);
-      if (described !== null) usable.push(described);
+      const described = describeFragment(fragment, maxGates, maxDepth, profile);
+      if (described === null) continue;
+      profiled++;
+      // Terminal fragment: its gates alone use the whole gate allowance, so every operand must be a
+      // distinct primary input and its root must itself satisfy an output. A fragment with more inputs
+      // than the objective, or a true-row weight no output has (scaled for the objective inputs it
+      // ignores), can never complete a circuit. Intermediate fragments are never screened here.
+      if (described.gateCount === maxGates) {
+        const extraInputs = objective.inputs.length - described.inputCount;
+        profile.rows += described.bits.length;
+        if (extraInputs < 0 || !targetWeights.has(described.weight * 2 ** extraInputs)) {
+          terminalFragmentsScreened++;
+          continue;
+        }
+      }
+      usable.push(described);
     }
   }
-  const recoveryMaterialAvailable = usable.length > 0;
+  // Material was offered if any fragment was usable before screening; screened fragments still count.
+  const recoveryMaterialAvailable = profiled > 0;
+  const limitsReached = new Set<string>();
+  let stopReason: SearchStopReason | null = null;
 
   // Pool side tables, parallel to the state's signal insertion order.
   const pool: PoolSignal[] = [];
@@ -1134,7 +1229,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
   for (const [id, entry] of state.signals) {
     const signal: PoolSignal = {
       id, index: pool.length, serial: serial++, cone: new Set<number>(), support: new Set<number>(),
-      ownCost: 0, depth: 0, fragmentIds: [],
+      ownCost: 0, depth: 0, fragmentIds: [], sourceTag: null,
     };
     pool.push(signal);
     vectors.push(entry.vector);
@@ -1235,6 +1330,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     if (agenda.size >= MAX_AGENDA_ENTRIES) {
       truncated = true;
       agendaTruncated = true;
+      limitsReached.add('agenda-cap');
       return;
     }
     agenda.push({ ...entry, seq: seq++ });
@@ -1248,6 +1344,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
       enumerationStopped = true;
       truncated = true;
       agendaTruncated = true;
+      limitsReached.add('enumeration-cap');
       return false;
     }
     return true;
@@ -1259,17 +1356,26 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     const chosen: number[] = [];
     const extend = (position: number, union: ReadonlySet<number>, usedNewest: boolean): void => {
       if (position === count) {
+        // Direct serial reuse: an operand was produced by a fragment of a different source circuit.
+        const serialReuse = chosen.some((index) => {
+          const tag = (pool[index] as PoolSignal).sourceTag;
+          return tag !== null && tag !== usableFragment.source;
+        });
         pushEntry({
           cost: union.size + usableFragment.gateCount,
           effort: usableFragment.gateCount,
           gateType: null,
           fragment: usableFragment,
           operands: [...chosen],
+          ...(serialReuse ? { serialReuse: true } : {}),
         });
         return;
       }
       // Every assignment must include the newest signal; the last slot is forced to it if not yet used.
-      const from = !usedNewest && position === count - 1 ? newest : 0;
+      let from = !usedNewest && position === count - 1 ? newest : 0;
+      // Interchangeable inputs are bound in ascending pool order only: the swapped binding is the same candidate.
+      const partner = usableFragment.interchangeable[position] ?? -1;
+      if (partner >= 0) from = Math.max(from, (chosen[partner] as number) + 1);
       for (let index = from; index <= newest; index++) {
         if (chosen.includes(index)) continue;
         if (!step()) return;
@@ -1379,7 +1485,10 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
       }
       return 0;
     });
-    if (!complete || variants.length > MAX_SOURCE_VARIANTS) truncated = true;
+    if (!complete || variants.length > MAX_SOURCE_VARIANTS) {
+      truncated = true;
+      limitsReached.add('variant-cap');
+    }
 
     for (const variant of variants.slice(0, MAX_SOURCE_VARIANTS)) {
       // The same source choice is never assembled twice across harvests.
@@ -1433,6 +1542,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
       if (candidate.gateCount > bestGateCount) continue;
       if (candidates.length >= MAX_RETURNED_CANDIDATES && candidate.gateCount === bestGateCount) {
         truncated = true;
+        limitsReached.add('candidate-cap');
         continue;
       }
       candidates.push(Object.freeze({ ...candidate, searchEffort: effort }));
@@ -1442,6 +1552,11 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
         for (let index = candidates.length - 1; index >= 0; index--) {
           if ((candidates[index] as SearchCandidate).gateCount > bestGateCount) candidates.splice(index, 1);
         }
+      }
+      // first-verified: the candidate passed the bounds, whole-circuit verification and the recovery mode; stop here.
+      if (policy === 'first-verified') {
+        stopReason = 'first-verified';
+        return true;
       }
     }
     return false;
@@ -1460,11 +1575,18 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     if (candidates.length > 0 &&
         (next.cost > bestGateCount || (candidates.length >= MAX_RETURNED_CANDIDATES && next.cost >= bestGateCount))) {
       termination = 'success';
+      stopReason = next.cost > bestGateCount ? 'cost-frontier' : 'candidate-cap';
+      if (stopReason === 'candidate-cap') limitsReached.add('candidate-cap');
       break;
     }
-    if (recoveryMode && !recoveryMaterialAvailable && primitiveOnlySolutionSeen) break;
+    if (recoveryMode && !recoveryMaterialAvailable && primitiveOnlySolutionSeen) {
+      stopReason = 'no-recovery-material';
+      break;
+    }
     if (effort + next.effort > searchBudget) {
       termination = candidates.length > 0 ? 'success' : 'budget-exhausted';
+      stopReason = 'budget';
+      limitsReached.add('budget');
       break;
     }
     agenda.pop();
@@ -1478,7 +1600,8 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     let fragmentIds: readonly string[];
     if (next.fragment !== null) {
       trace.add({ type: 'fragment-considered', fragmentId: next.fragment.fragment.id, mappingCount: 1 });
-      const computed = computeFragmentVector(next.fragment.fragment, inputVectors);
+      // The fragment's verified signature bits give its response without simulating its gates per row.
+      const computed = computeVectorFromSignature(next.fragment.bits, inputVectors);
       if (!computed.ok) { settle('failed'); continue; }
       vector = computed.value;
       fragmentIds = mergeFragmentIds(operands.map((signal) => signal.fragmentIds), next.fragment.fragment.id);
@@ -1517,6 +1640,8 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
       settle('failed');
       truncated = true;
       agendaTruncated = true;
+      stopReason = 'pool-cap';
+      limitsReached.add('pool-cap');
       break;
     }
 
@@ -1557,7 +1682,7 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     for (let offset = 0; offset < next.effort; offset++) cone.add(gatesBefore + offset);
     const created: PoolSignal = {
       id: newId, index: asAlternative ? -1 : pool.length, serial: serial++, cone, support: ownSupport,
-      ownCost: next.effort, depth: entry.depth, fragmentIds,
+      ownCost: next.effort, depth: entry.depth, fragmentIds, sourceTag: next.fragment !== null ? next.fragment.source : null,
     };
     state = committed;
     byId.set(newId, created);
@@ -1608,6 +1733,9 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
       (a.discovery - b.discovery))
     .map(({ candidate }) => candidate);
 
+  if (stopReason === null) stopReason = recoveryMode && !recoveryMaterialAvailable ? 'no-recovery-material' : 'agenda-drained';
+  const stop: SearchStop = Object.freeze({ policy, reason: stopReason, limitsReached: Object.freeze([...limitsReached].sort()) });
+
   trace.add({ type: 'search-terminated', reason: termination, effort });
   return Object.freeze({
     termination,
@@ -1616,6 +1744,9 @@ export function runSearch(objective: SynthesisObjective, trace: TraceBuilder): S
     truncated,
     recoveryMaterialAvailable,
     primitiveOnlySolutionSeen,
-    accounting: Object.freeze({ ...accounting, effort, enumerationSteps: steps }),
+    accounting: Object.freeze({
+      ...accounting, effort, enumerationSteps: steps, profileRowsExamined: profile.rows, terminalFragmentsScreened,
+    }),
+    stop,
   });
 }

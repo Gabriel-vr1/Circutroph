@@ -6,7 +6,7 @@ import {
 } from '../engine';
 import type {
   Circuit, CircuitSpec, EngineResult, ExtractionLimits, ExtractionReport, FailureAnalysis,
-  Fragment, SignalMap, SynthesisObjective, SynthesisResult, SpecTruthTableRow,
+  Fragment, SearchPolicy, SignalMap, SynthesisObjective, SynthesisResult, SpecTruthTableRow,
 } from '../engine';
 
 const fixtures = import.meta.glob<string>('../../data/*.json', { eager: true, query: '?raw', import: 'default' });
@@ -56,14 +56,25 @@ export const benchmarkRows = benchmarkReport.split('\n').filter((line) => /^\| [
 export { benchmarkReport };
 
 /**
- * Why the engine stopped, from the terminal trace entry. Kept in one place so a
- * richer stop record (structured stop metadata, first-verified policy) can
- * replace it later without touching the presentation components.
+ * Why the engine stopped. Prefers the engine's structured stop (reason, policy
+ * and hard limits reached); falls back to the legacy terminal trace entry for a
+ * result that carries none (for example a result stored before structured stops).
  */
 export function terminationOf(result: SynthesisResult | undefined): string | null {
+  if (result?.searchStop) return result.searchStop.reason;
   const entry = result?.trace.entries.find(({ type }) => type === 'search-terminated');
   return entry?.type === 'search-terminated' ? entry.reason : null;
 }
+
+/** Hard limits the engine reports having reached, e.g. `enumeration-cap`. Empty when none or unknown. */
+export function limitsReachedOf(result: SynthesisResult | undefined): readonly string[] {
+  return result?.searchStop?.limitsReached ?? [];
+}
+
+export const searchPolicyLabels: Record<SearchPolicy, string> = {
+  'bounded-optimisation': 'Bounded optimisation',
+  'first-verified': 'First verified candidate',
+};
 
 /** True when the engine's hard enumeration cap truncated operand enumeration. */
 export function enumerationCapReached(result: SynthesisResult | undefined): boolean {

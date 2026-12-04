@@ -4,8 +4,9 @@ import { MAX_SEARCH_BUDGET, MAX_SYNTHESIS_DEPTH, MAX_SYNTHESIS_GATES } from '../
 import type { FragmentInstance, SignalMap, TraceEntry } from '../engine';
 import { FragmentGlyph, Icon, sourceColor } from './CircuitView';
 import { ObjectiveInterface, Readings, Section, TruthTable, metricsForRun } from './InspectorParts';
-import { benchmarkHeadings, benchmarkReport, benchmarkRows, exportJson, limitProblem, presets, terminationOf } from './project';
+import { benchmarkHeadings, benchmarkReport, benchmarkRows, exportJson, limitProblem, limitsReachedOf, presets, searchPolicyLabels, terminationOf } from './project';
 import type { Experiment, Material, Objective, Source } from './project';
+import type { SearchPolicy } from '../engine';
 
 export function tone(id: string): CSSProperties {
   return { '--source-color': sourceColor(id) } as CSSProperties;
@@ -98,6 +99,13 @@ export function SynthesisControls({ objective, preset, setPreset, setObjective, 
           <label>Gate limit<input type="number" min="1" max={MAX_SYNTHESIS_GATES} step="1" value={objective.maxGates} onChange={(event) => setObjective({ ...objective, maxGates: Number(event.target.value) })} /></label>
           <label>Depth limit<input type="number" min="1" max={MAX_SYNTHESIS_DEPTH} step="1" value={objective.maxDepth} onChange={(event) => setObjective({ ...objective, maxDepth: Number(event.target.value) })} /></label>
           <label>Effort budget<input type="number" min="1" max={MAX_SEARCH_BUDGET} step="1" value={objective.searchBudget} onChange={(event) => setObjective({ ...objective, searchBudget: Number(event.target.value) })} /></label>
+          <label>Search policy<select aria-label="Search policy" value={objective.searchPolicy ?? 'bounded-optimisation'}
+            onChange={(event) => setObjective({ ...objective, searchPolicy: event.target.value as SearchPolicy })}>
+            {(Object.keys(searchPolicyLabels) as SearchPolicy[]).map((id) => <option key={id} value={id}>{searchPolicyLabels[id]}</option>)}
+          </select></label>
+          <p className="muted">{(objective.searchPolicy ?? 'bounded-optimisation') === 'first-verified'
+            ? 'Stops at the first circuit that passes the bounds and full truth-table verification.'
+            : 'Keeps searching within the cost frontier and limits for the fewest gates. Not a global optimality guarantee.'}</p>
           {problem && <p className="error-text" role="alert">{problem}</p>}
         </div></details>
       </div>
@@ -111,7 +119,7 @@ export function SynthesisControls({ objective, preset, setPreset, setObjective, 
         ['Runtime', current.runtime === undefined ? '—' : `${current.runtime.toFixed(1)} ms`],
       ]} />}
       {current?.error && <p className="error-text">{current.error}</p>}
-      {current?.result && <p className="muted status-description">Viewing run {current.id} · {current.label}. {terminationOf(current.result) ? `Stop: ${terminationOf(current.result)!.replaceAll('-', ' ')}. ` : ''}{current.result.trace.terminationReason}</p>}
+      {current?.result && <p className="muted status-description">Viewing run {current.id} · {current.label}. {terminationOf(current.result) ? `Stop: ${terminationOf(current.result)!.replaceAll('-', ' ')}${limitsReachedOf(current.result).length ? ` (limits reached: ${limitsReachedOf(current.result).join(', ')})` : ''}. ` : ''}{current.result.trace.terminationReason}</p>}
     </Section>
   </>;
 }
@@ -138,7 +146,7 @@ export function ExperimentHistory({ experiments, active, select }: {
   return <div className="history-grid">{experiments.map((run) => <button key={run.id} className={`history-card ${active === run.id ? 'active' : ''}`}
     aria-pressed={active === run.id} onClick={() => select(run.id)}>
     <span className="small-cap">Run {String(run.id).padStart(2, '0')}</span><strong>{run.label}</strong><span>{runStatus(run)}</span>
-    <small>{run.objective.mode === 'primitive-only' ? 'Primitive-only' : 'Recovery-dependent'} · {run.objective.maxGates} gate limit</small>
+    <small>{run.objective.mode === 'primitive-only' ? 'Primitive-only' : 'Recovery-dependent'} · {run.objective.maxGates} gate limit{run.objective.searchPolicy === 'first-verified' ? ' · first verified' : ''}</small>
   </button>)}</div>;
 }
 
@@ -194,11 +202,12 @@ export function ProvenanceList({ instances, openSource }: { instances: readonly 
     <summary><span className="source-dot" /> {instance.provenance.sourceCircuitId} · {instance.fragmentId}</summary>
     <Readings items={[
       ['Mapped gates', Object.entries(instance.gateMapping).map(([original, generated]) => `${original} → ${generated}`).join(' · ')],
-      ['Outputs structurally reached', instance.contributesToOutputs.join(', ') || '—'],
+      ['Outputs structurally reached', (instance.reachableOutputs ?? instance.contributesToOutputs).join(', ') || '—'],
+      ['Outputs with verified influence', instance.contributesToOutputs.join(', ') || 'None'],
       ['Bound signals', Object.entries(instance.boundaryMapping).map(([input, signal]) => `${input} ← ${signal}`).join(' · ')],
       ['Evidence', instance.provenance.recoveryEvidence?.basis.replaceAll('-', ' ')],
     ]} />
-    <p className="muted">Structural reachability: the instance lies in the cone of the listed outputs. It is not verified causal influence.</p>
+    <p className="muted">Reach means the instance lies in an output's cone. Verified influence means replacing the instance's root by constant 0 and by constant 1 each changes that output on some input row. It is not a proof that the fragment is necessary, and says nothing about search cost.</p>
     <button onClick={() => openSource(instance)}>Inspect original structure <Icon name="arrow" /></button>
   </details>)}</div>;
 }

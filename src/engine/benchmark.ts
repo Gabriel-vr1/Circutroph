@@ -11,9 +11,11 @@
  * field of a run is a deterministic function of the inputs.
  *
  * Interpretation limits (see also the benchmark report):
- * - `reuse` counts fragment instances that appear in the returned circuit and
- *   the gates they contribute. That is structural contribution. It does not
- *   show that the fragment caused the solution or made the search cheaper.
+ * - `reuse` separates three facts about the returned circuit: fragment
+ *   instances present (and the gates mapped from them), instances with
+ *   verified functional influence (a two-constant intervention at the
+ *   fragment root changes an output), and the gates of those instances. None
+ *   of them shows that a fragment made the search cheaper.
  * - Conditions differ in more than the library: `recovery-dependent` mode
  *   refuses any result without functional recovered material, so a condition
  *   using it can fail where primitive-only synthesis succeeds.
@@ -26,6 +28,8 @@ import type { FragmentLibrary } from './library';
 import type { Circuit, CircuitSpec } from './types';
 import type {
   RecoveryRequirement,
+  SearchPolicy,
+  SearchStop,
   SearchTerminationReason,
   SynthesisMode,
   SynthesisOutcome,
@@ -38,6 +42,8 @@ export interface BenchmarkCondition {
   readonly label: string;
   readonly mode: SynthesisMode;
   readonly library: FragmentLibrary;
+  /** Search policy for this condition; omitted means the engine default (`bounded-optimisation`). */
+  readonly searchPolicy?: SearchPolicy;
   /**
    * When set, the condition cannot be executed and this explains why. The
    * condition is reported as blocked and no synthesis is run for it: running
@@ -60,10 +66,12 @@ export interface BenchmarkObjective {
 export interface ReuseSummary {
   /** Fragment instances in the returned circuit. */
   readonly instances: number;
-  /** Instances whose output feeds at least one objective output. */
+  /** Instances with verified functional influence on at least one objective output. */
   readonly functionalInstances: number;
-  /** Gates contributed by those instances (structural, not causal). */
+  /** Gates mapped from all present instances (structural; includes non-influential instances). */
   readonly gates: number;
+  /** Gates mapped from the instances with verified influence. */
+  readonly influentialGates: number;
   /** Sorted distinct source circuit ids of the instantiated fragments. */
   readonly distinctSources: readonly string[];
 }
@@ -95,6 +103,8 @@ export interface ExecutedRun {
   readonly reuse: ReuseSummary;
   /** Reason from the terminal trace entry; null when no search ran. */
   readonly termination: SearchTerminationReason | null;
+  /** Structured stop (policy, reason, limits reached) from the engine; null when no search ran. */
+  readonly stop: SearchStop | null;
   /**
    * True when the hard enumeration cap was exceeded, so operand enumeration was
    * truncated. This can be true for a successful run too: the solution was then
@@ -116,7 +126,7 @@ export interface BlockedRun {
 
 export type BenchmarkRun = ExecutedRun | BlockedRun;
 
-const NO_REUSE: ReuseSummary = { instances: 0, functionalInstances: 0, gates: 0, distinctSources: [] };
+const NO_REUSE: ReuseSummary = { instances: 0, functionalInstances: 0, gates: 0, influentialGates: 0, distinctSources: [] };
 
 /** Run every objective under every condition, in the given (stable) order. */
 export function runBenchmark(params: {
@@ -143,6 +153,7 @@ export function runBenchmark(params: {
         searchBudget: objective.searchBudget,
         library: condition.library,
         mode: condition.mode,
+        ...(condition.searchPolicy === undefined ? {} : { searchPolicy: condition.searchPolicy }),
       });
       const runtimeMs = params.now() - started;
 
@@ -156,6 +167,8 @@ export function runBenchmark(params: {
         instances: instances.length,
         functionalInstances: instances.filter((instance) => instance.contributesToOutputs.length > 0).length,
         gates: instances.reduce((sum, instance) => sum + Object.keys(instance.gateMapping).length, 0),
+        influentialGates: instances.filter((instance) => instance.contributesToOutputs.length > 0)
+          .reduce((sum, instance) => sum + Object.keys(instance.gateMapping).length, 0),
         distinctSources: [...new Set(instances.map((instance) => instance.provenance.sourceCircuitId))].sort(),
       };
 
@@ -184,6 +197,7 @@ export function runBenchmark(params: {
         runtimeMs,
         reuse,
         termination,
+        stop: result.searchStop ?? null,
         enumerationCapReached: (accounting?.enumerationSteps ?? 0) > MAX_ENUMERATION_STEPS,
         traceEntriesDropped: result.trace.droppedEntries ?? 0,
       });

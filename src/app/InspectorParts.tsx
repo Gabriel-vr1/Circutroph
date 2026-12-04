@@ -4,7 +4,7 @@ import { calculateMetrics, simulateCircuit } from '../engine';
 import type { Circuit, SignalMap, SpecTruthTableRow } from '../engine';
 import type { Experiment, Objective } from './project';
 import type { Selection } from './CircuitView';
-import { bitsFor, emptyTruthTable, enumerationCapReached, terminationOf } from './project';
+import { bitsFor, emptyTruthTable, enumerationCapReached, limitsReachedOf, searchPolicyLabels, terminationOf } from './project';
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="inspector-section"><h3>{title}</h3>{children}</section>;
@@ -101,8 +101,10 @@ export function metricsForRun(run: Experiment, candidateIndex = 0) {
   const result = run.result;
   const candidate = result?.candidates[candidateIndex];
   const instances = candidate?.fragmentInstances ?? [];
-  // The engine's contribution test is structural: the instance lies in an output's cone.
-  const reaching = instances.filter((instance) => instance.contributesToOutputs.length);
+  // Two separate facts: structural reach (the instance lies in an output's cone) and verified influence
+  // (replacing its root by constant 0 and by constant 1 each changes an output).
+  const reaching = instances.filter((instance) => (instance.reachableOutputs ?? instance.contributesToOutputs).length);
+  const influential = instances.filter((instance) => instance.contributesToOutputs.length);
   const accounting = result?.searchAccounting;
   return [
     ['Outcome', result?.outcome ?? run.status], ['Correctness', candidate ? 'Verified' : '—'],
@@ -111,9 +113,15 @@ export function metricsForRun(run: Experiment, candidateIndex = 0) {
     ['Enumeration steps', accounting?.enumerationSteps], ['Duplicate evaluations', accounting?.duplicateEvaluations],
     ['Runtime', run.runtime === undefined ? '—' : `${run.runtime.toFixed(1)} ms`],
     ['Fragment instances present', candidate ? instances.length : null], ['Instances structurally reaching an output', candidate ? reaching.length : null],
+    ['Instances with verified influence', candidate ? influential.length : null],
     ['Mapped fragment gates', candidate ? instances.reduce((sum, instance) => sum + Object.keys(instance.gateMapping).length, 0) : null],
-    ['Distinct sources reached', candidate ? new Set(reaching.map(({ provenance }) => provenance.sourceCircuitId)).size : null],
-    ['Termination', terminationOf(result)], ['Enumeration cap reached', result ? (enumerationCapReached(result) ? 'Yes' : 'No') : null],
+    ['Gates of influential instances', candidate ? influential.reduce((sum, instance) => sum + Object.keys(instance.gateMapping).length, 0) : null],
+    ['Distinct sources with verified influence', candidate ? new Set(influential.map(({ provenance }) => provenance.sourceCircuitId)).size : null],
+    ['Search policy', result?.searchStop ? searchPolicyLabels[result.searchStop.policy] : null],
+    ['Stop reason', terminationOf(result)?.replaceAll('-', ' ')],
+    ['Hard limits reached', result?.searchStop ? limitsReachedOf(result).join(', ') || 'None' : null],
+    ['Enumeration cap reached', result ? (enumerationCapReached(result) ? 'Yes' : 'No') : null],
+    ['Fragments screened before search', result?.searchAccounting?.terminalFragmentsScreened],
     ['Trace entries dropped', result ? result.trace.droppedEntries ?? 0 : null],
   ] as const;
 }

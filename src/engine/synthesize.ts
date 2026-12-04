@@ -36,6 +36,9 @@ export const MAX_SEARCH_BUDGET = 100_000;
 /** Accepted synthesis modes. */
 export const SYNTHESIS_MODES: readonly string[] = ['recovery-dependent', 'primitive-only'];
 
+/** Supported search policies; the first is the default when `searchPolicy` is omitted. */
+export const SEARCH_POLICIES: readonly string[] = ['bounded-optimisation', 'first-verified'];
+
 // ---------------------------------------------------------------------------
 // 2. Objective validation
 // ---------------------------------------------------------------------------
@@ -166,6 +169,15 @@ function validateObjectiveUnsafe(objective: unknown): ObjectiveValidation {
       code: 'invalid-input',
       message: 'objective.library must be a FragmentLibrary instance',
       subject: 'library',
+    });
+  }
+
+  const policy = readOwn(objective, 'searchPolicy');
+  if (policy !== undefined && (typeof policy !== 'string' || !SEARCH_POLICIES.includes(policy))) {
+    issues.push({
+      code: 'invalid-input',
+      message: `objective.searchPolicy must be one of: ${SEARCH_POLICIES.join(', ')}`,
+      subject: 'searchPolicy',
     });
   }
 
@@ -368,6 +380,7 @@ export function executeSynthesis(objective: SynthesisObjective): SynthesisResult
     trace: trace.build(terminationReason),
     statistics: trace.getStatistics({ searchBudget, searchEffortExpended: search.effort }),
     searchAccounting: search.accounting,
+    searchStop: search.stop,
   };
 }
 

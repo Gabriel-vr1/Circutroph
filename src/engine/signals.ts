@@ -188,6 +188,36 @@ export function computeFragmentVector(
 }
 
 /**
+ * Output vector of a single-output function given as its verified truth vector.
+ *
+ * `bits[i]` is the output when the function's inputs, in declared order and
+ * MSB first, spell the number i (the layout of `computeSignature`). For each
+ * row, the operand values select an index into `bits`. Results are identical
+ * to `computeFragmentVector` for a fragment whose signature is `bits`, without
+ * simulating its gates per row. `inputSignalVectors[j]` drives input j.
+ */
+export function computeVectorFromSignature(
+  bits: readonly boolean[],
+  inputSignalVectors: readonly SignalVector[],
+): EngineResult<SignalVector> {
+  const count = inputSignalVectors.length;
+  if (!Array.isArray(bits) || count < 1 || bits.length !== 2 ** count) {
+    return fail({ code: 'invalid-input', message: `signature must have 2^${count} entries`, subject: 'signature' });
+  }
+  const length = inputSignalVectors[0]?.length ?? 0;
+  if (length < 1 || inputSignalVectors.some((vector) => !Array.isArray(vector) || vector.length !== length)) {
+    return fail({ code: 'invalid-input', message: 'input vectors must be arrays of equal, non-zero length', subject: 'inputs' });
+  }
+  const result: boolean[] = [];
+  for (let row = 0; row < length; row++) {
+    let index = 0;
+    for (let input = 0; input < count; input++) index = index * 2 + (inputSignalVectors[input]?.[row] === true ? 1 : 0);
+    result.push(bits[index] === true);
+  }
+  return { ok: true, value: result };
+}
+
+/**
  * True iff both vectors have the same length and every element is strictly
  * equal. Two empty vectors match. Inputs are not mutated.
  */

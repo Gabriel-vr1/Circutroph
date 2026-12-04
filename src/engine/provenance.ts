@@ -10,6 +10,7 @@
 import { isIdentifier, isRecord } from './runtime';
 import { cloneJson } from './snapshot';
 import type { FragmentInstance } from './synthesis-types';
+import { rootInfluence } from './influence';
 import type { Circuit } from './types';
 
 /** Validate an identifier-to-identifier map; returns a problem description or null. */
@@ -41,6 +42,7 @@ function copyInstance(instance: FragmentInstance): FragmentInstance {
     boundaryMapping: copyIdMap(instance.boundaryMapping),
     outputSignal: instance.outputSignal,
     contributesToOutputs: [...instance.contributesToOutputs],
+    ...(instance.reachableOutputs === undefined ? {} : { reachableOutputs: [...instance.reachableOutputs] }),
   };
 }
 
@@ -164,36 +166,48 @@ export class ProvenanceAccumulator {
   }
 
   /**
-   * Recorded instances that contribute functionally to `circuit`, as deep copies
-   * in insertion order.
+   * Recorded instances that verifiably influence `circuit`, as deep copies in
+   * insertion order. This is the strict query: an instance that is merely
+   * present and structurally reachable, but whose root can be replaced by
+   * constant 0 or constant 1 without changing an output, is not returned. Use
+   * {@link analyzeInstances} to see those as well.
    *
-   * Differs from the design sketch (`outputs`, `connections`) by taking the full
-   * `Circuit`, so gate presence can be checked against the circuit's own gate
-   * list as well as its connections.
+   * In each returned copy `contributesToOutputs` is the sorted list of circuit
+   * output ids the instance influences (see `rootInfluence`), `reachableOutputs`
+   * the sorted list it structurally reaches, and `gateMapping` keeps only
+   * entries whose generated gate is still present in the circuit.
    *
-   * An instance contributes only when its `outputSignal` gate is present in the
-   * circuit and at least one of its present generated gates has a transitive
-   * path to a circuit output source. In each returned copy:
-   * - `contributesToOutputs` is the sorted list of circuit output ids whose
-   *   backward cone contains any of the instance's gates;
-   * - `gateMapping` keeps only entries whose generated gate is still present in
-   *   the circuit (removed gates are not reported).
-   *
+   * Takes the full `Circuit` (the original design sketch took outputs and
+   * connections) so gate presence and influence can be checked against it.
    * Pure: neither the circuit nor the stored records are modified.
    */
   getContributingInstances(circuit: Circuit): readonly FragmentInstance[] {
+    return this.#analyze(circuit).filter((entry) => entry.instance.contributesToOutputs.length > 0).map((entry) => entry.instance);
+  }
+
+  /**
+   * Every recorded instance that is present in `circuit` and structurally
+   * reaches an output, with three separate facts per copy: the generated gates
+   * that survive (`gateMapping`), the outputs structurally reached
+   * (`reachableOutputs`) and the outputs verifiably influenced
+   * (`contributesToOutputs`, possibly empty). Reach and influence differ for
+   * redundant, masked or cancelled branches. Pure.
+   */
+  analyzeInstances(circuit: Circuit): readonly FragmentInstance[] {
     return this.#analyze(circuit).map((entry) => entry.instance);
   }
 
   /**
    * Reachable generated gate ids per contributing instance, keyed by the
    * instance's `outputSignal` (which is unique per instance). Values are sorted.
-   * Instances that do not contribute (see {@link getContributingInstances}) have
-   * no entry. Pure.
+   * Instances that do not verifiably contribute (see {@link getContributingInstances})
+   * have no entry. Pure.
    */
   contributingGateIds(circuit: Circuit): ReadonlyMap<string, readonly string[]> {
     const result = new Map<string, readonly string[]>();
-    for (const entry of this.#analyze(circuit)) result.set(entry.instance.outputSignal, entry.reachableGates);
+    for (const entry of this.#analyze(circuit)) {
+      if (entry.instance.contributesToOutputs.length > 0) result.set(entry.instance.outputSignal, entry.reachableGates);
+    }
     return result;
   }
 
@@ -239,6 +253,8 @@ export class ProvenanceAccumulator {
       for (const cone of cones) {
         if (reachableGates.some((gateId) => cone.gates.has(gateId))) outputIds.add(cone.outputId);
       }
+      const reach = [...outputIds].sort();
+      const influenced = rootInfluence(circuit, record.outputSignal, reach).influenced;
 
       const copy = copyInstance(record);
       const keptMapping: Record<string, string> = Object.create(null) as Record<string, string>;
@@ -247,7 +263,7 @@ export class ProvenanceAccumulator {
         if (presentGates.has(mapped)) keptMapping[key] = mapped;
       }
       entries.push({
-        instance: { ...copy, gateMapping: keptMapping, contributesToOutputs: [...outputIds].sort() },
+        instance: { ...copy, gateMapping: keptMapping, contributesToOutputs: [...influenced], reachableOutputs: reach },
         reachableGates,
       });
     }

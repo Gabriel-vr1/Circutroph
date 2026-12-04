@@ -53,6 +53,9 @@ export type {
   FragmentInstance,
   RecoveryRequirement,
   SearchAccounting,
+  SearchPolicy,
+  SearchStop,
+  SearchStopReason,
   SearchTerminationReason,
   SynthesisCandidate,
   SynthesisMode,
@@ -65,6 +68,7 @@ export type {
 } from './synthesis-types';
 export {
   MAX_SEARCH_BUDGET,
+  SEARCH_POLICIES,
   MAX_SYNTHESIS_DEPTH,
   MAX_SYNTHESIS_GATES,
   SYNTHESIS_MODES,
@@ -85,6 +89,7 @@ export {
 export {
   computeFragmentVector,
   computeGateVector,
+  computeVectorFromSignature,
   inputSignalVectors,
   vectorKey,
   vectorMatches,
@@ -102,6 +107,7 @@ export {
   type RankedCandidates,
 } from './evaluate';
 export { ProvenanceAccumulator } from './provenance';
+export { rootInfluence, type RootInfluence } from './influence';
 export { DEFAULT_MAX_TRACE_ENTRIES, MAX_TRACE_ENTRIES_LIMIT, TraceBuilder } from './trace';
 export {
   MAX_AGENDA_ENTRIES,

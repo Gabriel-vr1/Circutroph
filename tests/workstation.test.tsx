@@ -128,8 +128,8 @@ describe('Stage 5 workstation', () => {
     expect(screen.getAllByRole('button', { name: /XOR gate/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Reference design, not synthesized/)).not.toBeInTheDocument();
     tab('Provenance');
-    expect(screen.getAllByText(/not verified causal influence/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Influential/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Verified influence means replacing the instance/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Outputs with verified influence').length).toBeGreaterThan(0);
   });
 
   it('distinguishes the viewed experiment from the next configured objective', () => {
@@ -203,7 +203,7 @@ describe('Stage 5 workstation', () => {
       fireEvent.change(screen.getByLabelText(label), { target: { value: '3' } });
       expect(screen.getByRole('button', { name: 'Run synthesis' })).toBeEnabled();
     }
-    expect(screen.queryByLabelText('Stop policy')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Search policy')).toHaveValue('bounded-optimisation');
   });
 
   it('retains runs for evaluation and traces recovered gates to the stored source snapshot after the live source is removed', () => {
@@ -303,11 +303,15 @@ describe('workstation adapters', () => {
     }
   });
 
-  it('reads the termination reason from the engine trace, not from invented state', () => {
+  it('reads the stop reason from the engine\'s structured stop, falling back to the trace', () => {
     const library = new FragmentLibrary();
     const result = synthesize({ ...presetObjective(presets.find(({ id }) => id === 'primitive-only-parity3')!), library });
     expect(result.outcome).toBe('success');
-    expect(terminationOf(result)).toBe('success');
+    expect(terminationOf(result)).toBe(result.searchStop?.reason);
+    expect(result.searchStop?.policy).toBe('bounded-optimisation');
+    const legacy = Object.fromEntries(Object.entries(result).filter(([key]) => key !== 'searchStop')) as unknown as typeof result;
+    expect(legacy.searchStop).toBeUndefined();
+    expect(terminationOf(legacy)).toBe('success');
     expect(terminationOf(undefined)).toBeNull();
   });
 });
