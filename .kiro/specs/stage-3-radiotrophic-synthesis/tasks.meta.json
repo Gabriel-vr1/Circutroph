@@ -1,0 +1,420 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Extend types.ts with synthesis types": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497589
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390502541
+      }
+    ],
+    "1.2 Create synthesize.ts with objective validation": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497594
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390594018
+      }
+    ],
+    "1.3 Add public API exports to index.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497597
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390876684
+      }
+    ],
+    "2.1 Implement generateNodeId in transform.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497598
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390594484
+      }
+    ],
+    "2.2 Implement instantiateFragment in transform.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497600
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390728819
+      }
+    ],
+    "2.3 Implement combineCircuits in transform.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497602
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390956938
+      }
+    ],
+    "2.4 Implement pruneUnused in transform.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497606
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391100238
+      }
+    ],
+    "2.5 Implement validateTransformedCircuit in transform.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497608
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391366727
+      }
+    ],
+    "3.1 Implement SignalVector type and operations in signals.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497609
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390594670
+      }
+    ],
+    "3.2 Implement computeFragmentVector in signals.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497611
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390728827
+      }
+    ],
+    "3.3 Implement vectorMatches in signals.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497613
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390876676
+      }
+    ],
+    "3.4 Implement CandidateState and initialization in search.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497614
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390957147
+      }
+    ],
+    "3.5 Implement expandWithPrimitive in search.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497616
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391100245
+      }
+    ],
+    "3.6 Implement expandWithFragment in search.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497618
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391366734
+      }
+    ],
+    "3.7 Implement output satisfaction checking in search.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497619
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391583891
+      }
+    ],
+    "3.8 Implement main search loop in search.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497621
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391824445
+      }
+    ],
+    "4.1 Implement verifyAgainstObjective in evaluate.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497623
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390729103
+      }
+    ],
+    "4.2 Implement calculateMetrics in evaluate.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497624
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390957790
+      }
+    ],
+    "4.3 Implement rankCandidates in evaluate.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497626
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391100253
+      }
+    ],
+    "4.4 Implement ProvenanceAccumulator class in provenance.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497628
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390729111
+      }
+    ],
+    "4.5 Implement provenance query methods": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497630
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390958442
+      }
+    ],
+    "4.6 Implement updateAfterPruning in provenance.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497631
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391100520
+      }
+    ],
+    "5.1 Implement TraceBuilder class in trace.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497633
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390958798
+      }
+    ],
+    "5.2 Implement trace statistics and termination": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497635
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796391101028
+      }
+    ],
+    "6.1 Implement executeSynthesis in synthesize.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497637
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796392542945
+      }
+    ],
+    "6.2 Implement main synthesize function": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497639
+      }
+    ],
+    "6.3 Create data/synthesis-demo.json": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497641
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796392807410
+      }
+    ],
+    "6.4 Implement three-input parity demonstration": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497642
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393340729
+      }
+    ],
+    "6.5 Implement multi-output half-adder demonstration": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497646
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393340739
+      }
+    ],
+    "6.6 Implement unsuccessful budget-limited demonstration": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497647
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393341305
+      }
+    ],
+    "7.1 Create tests/engine/stage3-objective.test.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497649
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393809493
+      }
+    ],
+    "7.2 Create tests/engine/stage3-transform.test.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497650
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393809502
+      }
+    ],
+    "7.3 Create tests/engine/stage3-search.test.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497652
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393810327
+      }
+    ],
+    "7.4 Create tests/engine/stage3-synthesis.test.ts": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497653
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796393810962
+      }
+    ],
+    "7.5 Checkpoint - Run full test suite": [
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796390497655
+      },
+      {
+        "executionId": "3ace0fef-2c8b-4191-b76b-dc0c682c6236",
+        "chatSessionId": "sess_5bf1d25b-6e8d-40b3-a02f-427c6dd91349",
+        "timestamp": 1796394229485
+      }
+    ]
+  }
+}

@@ -39,6 +39,7 @@ export {
 } from './analysis';
 export { extractFragments, DEFAULT_EXTRACTION_LIMITS, type ExtractionLimits, type ExtractionReport } from './extract';
 export {
+  buildFragment,
   type BoundaryMapping,
   type ExtractionMethod,
   type Fragment,
@@ -46,3 +47,79 @@ export {
 } from './fragment';
 export { computeSignature, areFunctionallyEquivalent, type FunctionalSignature, type InputMapping } from './signature';
 export { FragmentLibrary, LIBRARY_FORMAT, LIBRARY_VERSION } from './library';
+
+// --- Stage 3: radiotrophic synthesis ------------------------------------------
+export type {
+  FragmentInstance,
+  RecoveryRequirement,
+  SearchTerminationReason,
+  SynthesisCandidate,
+  SynthesisMode,
+  SynthesisObjective,
+  SynthesisOutcome,
+  SynthesisResult,
+  SynthesisStatistics,
+  SynthesisTrace,
+  TraceEntry,
+} from './synthesis-types';
+export {
+  MAX_SEARCH_BUDGET,
+  MAX_SYNTHESIS_DEPTH,
+  MAX_SYNTHESIS_GATES,
+  SYNTHESIS_MODES,
+  executeSynthesis,
+  synthesize,
+  validateObjective,
+  type ObjectiveValidation,
+} from './synthesize';
+export {
+  combineCircuits,
+  generateNodeId,
+  instantiateFragment,
+  pruneUnused,
+  validateTransformedCircuit,
+  type InstantiatedFragment,
+  type PruneResult,
+} from './transform';
+export {
+  computeFragmentVector,
+  computeGateVector,
+  inputSignalVectors,
+  vectorKey,
+  vectorMatches,
+  type SignalVector,
+} from './signals';
+export {
+  MAX_STORED_MISMATCHES,
+  calculateMetrics,
+  rankCandidates,
+  rankVerifiedCandidates,
+  verifyAgainstObjective,
+  type CircuitMetrics,
+  type ObjectiveBehaviour,
+  type ObjectiveVerification,
+  type RankedCandidates,
+} from './evaluate';
+export { ProvenanceAccumulator } from './provenance';
+export { DEFAULT_MAX_TRACE_ENTRIES, MAX_TRACE_ENTRIES_LIMIT, TraceBuilder } from './trace';
+export {
+  MAX_AGENDA_ENTRIES,
+  MAX_ENUMERATION_STEPS,
+  MAX_FRAGMENT_INPUTS,
+  MAX_POOL_SIGNALS,
+  MAX_RETURNED_CANDIDATES,
+  MAX_SOURCE_VARIANTS,
+  allOutputsSatisfied,
+  assembleCandidate,
+  checkOutputSatisfaction,
+  expandWithFragment,
+  expandWithPrimitive,
+  initializeSearch,
+  outputTargets,
+  runSearch,
+  type AssembledCandidate,
+  type CandidateState,
+  type SearchBounds,
+  type SearchCandidate,
+  type SearchOutcome,
+} from './search';

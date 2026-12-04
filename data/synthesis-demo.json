@@ -1,0 +1,242 @@
+{
+  "format": "circutroph-synthesis-demo",
+  "version": 1,
+  "objectives": [
+    {
+      "id": "parity3",
+      "description": "Three-input parity: parity = a XOR b XOR c (true when an odd number of inputs are true). Recovery-dependent; the library holds only the recovered four-gate XOR structure (2:0110, rejected design mixed-fragment-source). Cheapest recovery-using circuit: one recovered XOR plus one primitive XOR (5 gates).",
+      "library": "xor4",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b", "c"],
+      "outputs": ["parity"],
+      "maxGates": 5,
+      "maxDepth": 4,
+      "searchBudget": 100000,
+      "expected": {
+        "outcome": "success",
+        "recoveryRequirement": "satisfied",
+        "note": "A primitive-only parity circuit needs only 2 gates but is never returned in recovery-dependent mode; the result must contain a recovered XOR fragment instance that feeds the output, with every recovered gate traceable to mixed-fragment-source."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "c": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": true }, "outputs": { "parity": true } }
+      ]
+    },
+    {
+      "id": "xor-plus-primitive",
+      "description": "Composition of recovered and primitive material: out = (a XOR b) AND c. Recovery-dependent with only the recovered four-gate XOR available. Cheapest recovery-using circuit: recovered XOR on (a, b) feeding a primitive AND with c (5 gates).",
+      "library": "xor4",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b", "c"],
+      "outputs": ["out"],
+      "maxGates": 5,
+      "maxDepth": 4,
+      "searchBudget": 100000,
+      "expected": {
+        "outcome": "success",
+        "recoveryRequirement": "satisfied",
+        "note": "The recovered XOR fragment must contribute to the output together with at least one primitive gate that is not part of any fragment instance."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "c": false }, "outputs": { "out": false } },
+        { "inputs": { "a": false, "b": false, "c": true }, "outputs": { "out": false } },
+        { "inputs": { "a": false, "b": true, "c": false }, "outputs": { "out": false } },
+        { "inputs": { "a": false, "b": true, "c": true }, "outputs": { "out": true } },
+        { "inputs": { "a": true, "b": false, "c": false }, "outputs": { "out": false } },
+        { "inputs": { "a": true, "b": false, "c": true }, "outputs": { "out": true } },
+        { "inputs": { "a": true, "b": true, "c": false }, "outputs": { "out": false } },
+        { "inputs": { "a": true, "b": true, "c": true }, "outputs": { "out": false } }
+      ]
+    },
+    {
+      "id": "two-fragments",
+      "description": "Four-input parity: parity = a XOR b XOR c XOR d. Recovery-dependent with only the recovered single-gate XOR (the sum path of the rejected wrong-carry-adder, 2:0110). A balanced tree of three XOR operations (3 gates, depth 2) computes it: (a XOR b) XOR (c XOR d).",
+      "library": "xor1",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b", "c", "d"],
+      "outputs": ["parity"],
+      "maxGates": 3,
+      "maxDepth": 2,
+      "searchBudget": 100000,
+      "expected": {
+        "outcome": "success",
+        "recoveryRequirement": "satisfied",
+        "note": "Three XOR operations are needed, so the intent is to compose several recovered fragment instances. Primitives can always substitute for a fragment, so the number of fragment instances (and distinct fragments) is chosen by the search and cannot be forced by the objective; assert at least one functional instance and report the actual counts."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "c": false, "d": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": false, "d": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": false, "c": true, "d": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": false, "c": true, "d": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": true, "c": false, "d": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": false, "d": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": true, "c": true, "d": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": true, "c": true, "d": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": false, "d": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": false, "d": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": true, "d": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": true, "d": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": true, "c": false, "d": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": false, "d": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": true, "c": true, "d": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": true, "c": true, "d": true }, "outputs": { "parity": false } }
+      ]
+    },
+    {
+      "id": "full-adder-two-output",
+      "description": "One-bit full adder with two named outputs: sum = a XOR b XOR cin; cout = majority(a, b, cin) = (a AND b) OR (a AND cin) OR (b AND cin). Recovery-dependent with only the recovered single-gate XOR (the sum path of the rejected wrong-carry-adder, 2:0110). A 5-gate solution exists that shares a XOR(a, b) between both outputs: p = a XOR b, sum = p XOR cin, cout = (a AND b) OR (cin AND p).",
+      "library": "xor1",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b", "cin"],
+      "outputs": ["sum", "cout"],
+      "maxGates": 5,
+      "maxDepth": 3,
+      "searchBudget": 100000,
+      "expected": {
+        "outcome": "success",
+        "recoveryRequirement": "satisfied",
+        "note": "Both outputs must be satisfied by one circuit, and at least one recovered fragment instance must contribute functionally to an output."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "cin": false }, "outputs": { "sum": false, "cout": false } },
+        { "inputs": { "a": false, "b": false, "cin": true }, "outputs": { "sum": true, "cout": false } },
+        { "inputs": { "a": false, "b": true, "cin": false }, "outputs": { "sum": true, "cout": false } },
+        { "inputs": { "a": false, "b": true, "cin": true }, "outputs": { "sum": false, "cout": true } },
+        { "inputs": { "a": true, "b": false, "cin": false }, "outputs": { "sum": true, "cout": false } },
+        { "inputs": { "a": true, "b": false, "cin": true }, "outputs": { "sum": false, "cout": true } },
+        { "inputs": { "a": true, "b": true, "cin": false }, "outputs": { "sum": false, "cout": true } },
+        { "inputs": { "a": true, "b": true, "cin": true }, "outputs": { "sum": true, "cout": true } }
+      ]
+    },
+    {
+      "id": "half-adder-two-output",
+      "description": "Half adder with two named outputs: sum = a XOR b; carry = a AND b. Recovery-dependent with only the recovered four-gate XOR available. Cheapest recovery-using circuit: recovered XOR for sum plus a primitive AND for carry (5 gates).",
+      "library": "xor4",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b"],
+      "outputs": ["sum", "carry"],
+      "maxGates": 5,
+      "maxDepth": 3,
+      "searchBudget": 10000,
+      "expected": {
+        "outcome": "success",
+        "recoveryRequirement": "satisfied",
+        "note": "Both outputs are produced by one circuit; the recovered XOR instance contributes to sum only."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false }, "outputs": { "sum": false, "carry": false } },
+        { "inputs": { "a": false, "b": true }, "outputs": { "sum": true, "carry": false } },
+        { "inputs": { "a": true, "b": false }, "outputs": { "sum": true, "carry": false } },
+        { "inputs": { "a": true, "b": true }, "outputs": { "sum": false, "carry": true } }
+      ]
+    },
+    {
+      "id": "budget-limited",
+      "description": "Five-input parity: parity = a XOR b XOR c XOR d XOR e, with a deliberately tiny search budget of 6 expanded gates. A recovery-using circuit needs at least 7 expanded gates (one recovered four-gate XOR plus three primitive XORs), so the budget runs out first.",
+      "library": "xor4",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b", "c", "d", "e"],
+      "outputs": ["parity"],
+      "maxGates": 10,
+      "maxDepth": 8,
+      "searchBudget": 6,
+      "expected": {
+        "outcome": "budget-exhausted",
+        "recoveryRequirement": "unmet",
+        "note": "No circuit is returned; the trace must record that search effort stopped at or below the budget of 6, and the outcome must not be reported as success."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "c": false, "d": false, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": false, "d": false, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": false, "c": false, "d": true, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": false, "c": false, "d": true, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": true, "d": false, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": false, "c": true, "d": false, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": true, "d": true, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": true, "d": true, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": false, "d": false, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": false, "d": false, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": true, "c": false, "d": true, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": true, "c": false, "d": true, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": true, "d": false, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": true, "c": true, "d": false, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": true, "d": true, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": true, "d": true, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": false, "d": false, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": false, "d": false, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": false, "d": true, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": false, "d": true, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": true, "d": false, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": true, "d": false, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": true, "d": true, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": true, "d": true, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": false, "d": false, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": false, "d": false, "e": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": true, "c": false, "d": true, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": true, "c": false, "d": true, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": true, "d": false, "e": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": true, "c": true, "d": false, "e": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": true, "d": true, "e": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": true, "d": true, "e": true }, "outputs": { "parity": true } }
+      ]
+    },
+    {
+      "id": "unsuccessful-bounded",
+      "description": "Three-input parity: parity = a XOR b XOR c, with maxGates = 3. The recovered XOR structure has 4 gates and cannot fit, so no recovered material is usable. A 2-gate primitive-only circuit exists but must not be returned in recovery-dependent mode.",
+      "library": "xor4",
+      "mode": "recovery-dependent",
+      "inputs": ["a", "b", "c"],
+      "outputs": ["parity"],
+      "maxGates": 3,
+      "maxDepth": 3,
+      "searchBudget": 5000,
+      "expected": {
+        "outcome": "unsuccessful",
+        "recoveryRequirement": "unmet",
+        "note": "The limitation is reported transparently: no circuit is returned and no primitive-only fallback is substituted."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "c": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": true }, "outputs": { "parity": true } }
+      ]
+    },
+    {
+      "id": "primitive-only-parity3",
+      "description": "Primitive-only baseline: parity = a XOR b XOR c with an empty fragment library. Two primitive XOR gates (depth 2) are enough.",
+      "library": "empty",
+      "mode": "primitive-only",
+      "inputs": ["a", "b", "c"],
+      "outputs": ["parity"],
+      "maxGates": 2,
+      "maxDepth": 2,
+      "searchBudget": 5000,
+      "expected": {
+        "outcome": "success",
+        "recoveryRequirement": "not-required",
+        "note": "No fragment instances are used; the circuit has exactly 2 gates."
+      },
+      "truthTable": [
+        { "inputs": { "a": false, "b": false, "c": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": false, "b": false, "c": true }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": false, "b": true, "c": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": false, "c": false }, "outputs": { "parity": true } },
+        { "inputs": { "a": true, "b": false, "c": true }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": false }, "outputs": { "parity": false } },
+        { "inputs": { "a": true, "b": true, "c": true }, "outputs": { "parity": true } }
+      ]
+    }
+  ]
+}
