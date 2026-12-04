@@ -1,0 +1,24 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "half-adder",
+    "name": "Half adder",
+    "description": "Sum and carry from two bits.",
+    "inputs": [{ "id": "a" }, { "id": "b" }],
+    "gates": [
+      { "id": "sum-xor", "type": "XOR" },
+      { "id": "carry-and", "type": "AND" }
+    ],
+    "outputs": [
+      { "id": "sum", "source": "sum-xor" },
+      { "id": "carry", "source": "carry-and" }
+    ],
+    "connections": [
+      { "from": "a", "to": { "gateId": "sum-xor", "port": 0 } },
+      { "from": "b", "to": { "gateId": "sum-xor", "port": 1 } },
+      { "from": "a", "to": { "gateId": "carry-and", "port": 0 } },
+      { "from": "b", "to": { "gateId": "carry-and", "port": 1 } }
+    ]
+  }
+}

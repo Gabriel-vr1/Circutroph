@@ -1,0 +1,24 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "broken-adder",
+    "name": "Broken half adder",
+    "description": "Structurally valid but functionally wrong: the sum path uses OR instead of XOR. Input material for the Circutroph recovery mechanism.",
+    "inputs": [{ "id": "a" }, { "id": "b" }],
+    "gates": [
+      { "id": "sum-or", "type": "OR" },
+      { "id": "carry-and", "type": "AND" }
+    ],
+    "outputs": [
+      { "id": "sum", "source": "sum-or" },
+      { "id": "carry", "source": "carry-and" }
+    ],
+    "connections": [
+      { "from": "a", "to": { "gateId": "sum-or", "port": 0 } },
+      { "from": "b", "to": { "gateId": "sum-or", "port": 1 } },
+      { "from": "a", "to": { "gateId": "carry-and", "port": 0 } },
+      { "from": "b", "to": { "gateId": "carry-and", "port": 1 } }
+    ]
+  }
+}

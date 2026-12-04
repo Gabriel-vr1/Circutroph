@@ -1,0 +1,11 @@
+{
+  "format": "some-other-format",
+  "version": 1,
+  "circuit": {
+    "id": "invalid-format",
+    "inputs": [{ "id": "a" }],
+    "gates": [],
+    "outputs": [],
+    "connections": []
+  }
+}

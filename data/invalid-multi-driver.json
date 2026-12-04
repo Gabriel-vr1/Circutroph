@@ -1,0 +1,16 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "invalid-multi-driver",
+    "description": "Two connections drive the same input port: structurally invalid.",
+    "inputs": [{ "id": "a" }, { "id": "b" }],
+    "gates": [{ "id": "g1", "type": "AND" }],
+    "outputs": [{ "id": "out", "source": "g1" }],
+    "connections": [
+      { "from": "a", "to": { "gateId": "g1", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g1", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g1", "port": 1 } }
+    ]
+  }
+}

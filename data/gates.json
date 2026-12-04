@@ -1,0 +1,43 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "gates-showcase",
+    "name": "Gate showcase",
+    "description": "All seven supported gate types driven by two shared inputs.",
+    "inputs": [{ "id": "a" }, { "id": "b" }],
+    "gates": [
+      { "id": "g-and", "type": "AND" },
+      { "id": "g-or", "type": "OR" },
+      { "id": "g-xor", "type": "XOR" },
+      { "id": "g-nand", "type": "NAND" },
+      { "id": "g-nor", "type": "NOR" },
+      { "id": "g-xnor", "type": "XNOR" },
+      { "id": "g-not", "type": "NOT" }
+    ],
+    "outputs": [
+      { "id": "and", "source": "g-and" },
+      { "id": "or", "source": "g-or" },
+      { "id": "xor", "source": "g-xor" },
+      { "id": "nand", "source": "g-nand" },
+      { "id": "nor", "source": "g-nor" },
+      { "id": "xnor", "source": "g-xnor" },
+      { "id": "not", "source": "g-not" }
+    ],
+    "connections": [
+      { "from": "a", "to": { "gateId": "g-and", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g-and", "port": 1 } },
+      { "from": "a", "to": { "gateId": "g-or", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g-or", "port": 1 } },
+      { "from": "a", "to": { "gateId": "g-xor", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g-xor", "port": 1 } },
+      { "from": "a", "to": { "gateId": "g-nand", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g-nand", "port": 1 } },
+      { "from": "a", "to": { "gateId": "g-nor", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g-nor", "port": 1 } },
+      { "from": "a", "to": { "gateId": "g-xnor", "port": 0 } },
+      { "from": "b", "to": { "gateId": "g-xnor", "port": 1 } },
+      { "from": "a", "to": { "gateId": "g-not", "port": 0 } }
+    ]
+  }
+}

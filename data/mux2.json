@@ -1,0 +1,26 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "mux2",
+    "name": "Two-input multiplexer",
+    "description": "Selects d0 or d1 based on sel.",
+    "inputs": [{ "id": "sel" }, { "id": "d0" }, { "id": "d1" }],
+    "gates": [
+      { "id": "not-sel", "type": "NOT" },
+      { "id": "and0", "type": "AND" },
+      { "id": "and1", "type": "AND" },
+      { "id": "or-out", "type": "OR" }
+    ],
+    "outputs": [{ "id": "out", "source": "or-out" }],
+    "connections": [
+      { "from": "sel", "to": { "gateId": "not-sel", "port": 0 } },
+      { "from": "not-sel", "to": { "gateId": "and0", "port": 0 } },
+      { "from": "d0", "to": { "gateId": "and0", "port": 1 } },
+      { "from": "sel", "to": { "gateId": "and1", "port": 0 } },
+      { "from": "d1", "to": { "gateId": "and1", "port": 1 } },
+      { "from": "and0", "to": { "gateId": "or-out", "port": 0 } },
+      { "from": "and1", "to": { "gateId": "or-out", "port": 1 } }
+    ]
+  }
+}

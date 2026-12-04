@@ -1,0 +1,33 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "full-adder",
+    "name": "Full adder",
+    "description": "Three-bit add with carry-in; demonstrates fan-out (a and b feed two gates each) and gate chaining.",
+    "inputs": [{ "id": "a" }, { "id": "b" }, { "id": "cin" }],
+    "gates": [
+      { "id": "xor1", "type": "XOR" },
+      { "id": "xor2", "type": "XOR" },
+      { "id": "and1", "type": "AND" },
+      { "id": "and2", "type": "AND" },
+      { "id": "or1", "type": "OR" }
+    ],
+    "outputs": [
+      { "id": "sum", "source": "xor2" },
+      { "id": "cout", "source": "or1" }
+    ],
+    "connections": [
+      { "from": "a", "to": { "gateId": "xor1", "port": 0 } },
+      { "from": "b", "to": { "gateId": "xor1", "port": 1 } },
+      { "from": "xor1", "to": { "gateId": "xor2", "port": 0 } },
+      { "from": "cin", "to": { "gateId": "xor2", "port": 1 } },
+      { "from": "xor1", "to": { "gateId": "and1", "port": 0 } },
+      { "from": "cin", "to": { "gateId": "and1", "port": 1 } },
+      { "from": "a", "to": { "gateId": "and2", "port": 0 } },
+      { "from": "b", "to": { "gateId": "and2", "port": 1 } },
+      { "from": "and1", "to": { "gateId": "or1", "port": 0 } },
+      { "from": "and2", "to": { "gateId": "or1", "port": 1 } }
+    ]
+  }
+}

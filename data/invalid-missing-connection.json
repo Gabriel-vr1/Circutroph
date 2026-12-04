@@ -1,0 +1,12 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "invalid-missing-connection",
+    "description": "AND gate input port 1 has no driver: structurally invalid.",
+    "inputs": [{ "id": "a" }],
+    "gates": [{ "id": "g1", "type": "AND" }],
+    "outputs": [{ "id": "out", "source": "g1" }],
+    "connections": [{ "from": "a", "to": { "gateId": "g1", "port": 0 } }]
+  }
+}

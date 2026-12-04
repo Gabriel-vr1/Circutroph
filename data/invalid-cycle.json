@@ -1,0 +1,20 @@
+{
+  "format": "circutroph-circuit",
+  "version": 1,
+  "circuit": {
+    "id": "invalid-cycle",
+    "description": "Two gates driving each other: structurally invalid.",
+    "inputs": [{ "id": "a" }],
+    "gates": [
+      { "id": "g1", "type": "AND" },
+      { "id": "g2", "type": "OR" }
+    ],
+    "outputs": [{ "id": "out", "source": "g1" }],
+    "connections": [
+      { "from": "a", "to": { "gateId": "g1", "port": 0 } },
+      { "from": "g2", "to": { "gateId": "g1", "port": 1 } },
+      { "from": "g1", "to": { "gateId": "g2", "port": 0 } },
+      { "from": "a", "to": { "gateId": "g2", "port": 1 } }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format": "circutroph-spec",
+  "version": 1,
+  "spec": {
+    "id": "half-adder-spec",
+    "name": "Half adder specification",
+    "description": "Intended behaviour the broken-adder circuit was supposed to implement.",
+    "targetCircuitId": "broken-adder",
+    "inputs": ["a", "b"],
+    "outputs": ["sum", "carry"],
+    "truthTable": [
+      { "inputs": { "a": false, "b": false }, "outputs": { "sum": false, "carry": false } },
+      { "inputs": { "a": false, "b": true }, "outputs": { "sum": true, "carry": false } },
+      { "inputs": { "a": true, "b": false }, "outputs": { "sum": true, "carry": false } },
+      { "inputs": { "a": true, "b": true }, "outputs": { "sum": false, "carry": true } }
+    ]
+  }
+}
