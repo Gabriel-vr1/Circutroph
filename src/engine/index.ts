@@ -126,3 +126,25 @@ export {
   type SearchCandidate,
   type SearchOutcome,
 } from './search';
+
+// --- Stage 4: comparative evaluation ------------------------------------------
+export {
+  evaluateComparison,
+  type CircuitAssessment,
+  type ComparisonResult,
+  type ComparisonSummary,
+  type EvaluationSubject,
+  type FragmentContribution,
+  type ImprovementMetrics,
+  type RankingEntry,
+} from './evaluate-comparison';
+export {
+  runBenchmark,
+  type BenchmarkCondition,
+  type BenchmarkObjective,
+  type BenchmarkRun,
+  type BlockedRun,
+  type ExecutedRun,
+  type ResultKind,
+  type ReuseSummary,
+} from './benchmark';
