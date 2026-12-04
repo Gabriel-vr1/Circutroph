@@ -237,6 +237,7 @@ export function BenchmarkTable() {
   return <div className="benchmark">
     <h3>Stage 4 benchmark results</h3>
     <p>Recorded runs from the Stage 4 benchmark. Condition B is blocked because the library requires functional failure or explicit rejection evidence. The benchmark does not establish a performance advantage for recovered fragments.</p>
+    <p className="notice"><strong>Historical record.</strong> Measured on the Stage 4 engine, before the Stage 3B search enhancements, and not rerun since. These figures say nothing about the current engine's speed or quality.</p>
     <p className="muted">A · primitive-only. B · conventional reuse. C · failure-derived reuse. Library size and search mode differed, runtimes were single measurements, and historical reuse counts measured structural reach.</p>
     <div className="benchmark-tools"><label>Condition<select value={condition} onChange={(event) => setCondition(event.target.value)}><option>All</option><option>A</option><option>B</option><option>C</option></select></label>
       <button onClick={() => exportJson('stage-4-benchmark.json', { columns: benchmarkHeadings, rows: benchmarkRows, originalReport: benchmarkReport })}><Icon name="download" /> Export benchmark</button></div>
